@@ -6147,12 +6147,26 @@ function buildCoasterTown(THREE,scene,terrain,layout={}){
   const road=paint(0x777977),pavement=paint(0xa6a49a),iron=paint(0x39464a,.53);
   const bench=paint(0x825c40),mosaic=paint(0xb7af9c);
   const brickUnit=new THREE.BoxGeometry(1,1,1);
-  const batches=new Map(),dummy=new THREE.Object3D();
-  function addBox(material,p,w,h,d,yaw=0,tilt=0,cast=true){
-    if(!batches.has(material))batches.set(material,{cast,matrices:[]});
+  const roofThickness=.13;
+  function prism(profile){
+    const section=new THREE.Shape(profile.map(([z,y])=>new THREE.Vector2(z,y)));
+    const geometry=new THREE.ExtrudeGeometry(section,{depth:1,bevelEnabled:false});
+    geometry.rotateY(Math.PI/2);geometry.translate(-.5,0,0);
+    return geometry;
+  }
+  const gableUnit=prism([[-.5,0],[0,1],[.5,0]]);
+  const roofUnit=prism([[-.5,0],[0,1],[.5,0],[.5,-roofThickness],[0,1-roofThickness],[-.5,-roofThickness]]);
+  const batches=new Map([[brickUnit,new Map()],[gableUnit,new Map()],[roofUnit,new Map()]]);
+  const dummy=new THREE.Object3D();
+  function addPart(geometry,material,p,w,h,d,yaw,tilt=0,cast=true){
+    const pieces=batches.get(geometry);
+    if(!pieces.has(material))pieces.set(material,{cast,matrices:[]});
     dummy.position.copy(p);dummy.rotation.set(tilt,yaw,0,'YXZ');
     dummy.scale.set(w,h,d);dummy.updateMatrix();
-    batches.get(material).matrices.push(dummy.matrix.clone());
+    pieces.get(material).matrices.push(dummy.matrix.clone());
+  }
+  function addBox(material,p,w,h,d,yaw=0,tilt=0,cast=true){
+    addPart(brickUnit,material,p,w,h,d,yaw,tilt,cast);
   }
   function sign(text,p,width,yaw){
     if(typeof document==='undefined'||typeof document.createElement!=='function')return;
@@ -6206,12 +6220,14 @@ function buildCoasterTown(THREE,scene,terrain,layout={}){
       };
       box(0,.01,0,w+.047,.22,d+.033,granite);
       box(0,height*.5,0,w,height,d,walls[type]);
-      box(0,height-.014,0,w+.08,.075,d+.065,trim);
-      const roof=slate[(index+rowIndex)%slate.length];
-      for(const side of [-1,1]){
-        box(0,height+.167,side*d*.247,w+.08,.075,d*.63,roof,side*.54);
-        box(side*(w*.5-.03),height+.092,0,.065,.22,d*.60,walls[type]);
-      }
+      // Stop the eaves short of the next roof and keep the masonry below the slate.
+      const roofWidth=Math.min(w+.088,townFrontage-.016);
+      const roofDepth=d+.108,roofRise=d*.30;
+      const eaves=height+.025,gableBase=height+.014;
+      const gableRise=eaves+roofRise*(1-roofThickness)+.008-gableBase;
+      box(0,height-.014,0,Math.min(w+.042,roofWidth-.012),.075,d+.042,trim);
+      addPart(gableUnit,walls[type],pos.clone().setY(floor+gableBase),w,gableRise,d,row.yaw);
+      addPart(roofUnit,slate[(index+rowIndex)%slate.length],pos.clone().setY(floor+eaves),roofWidth,roofRise,roofDepth,row.yaw);
       box((index%2?1:-1)*.34,height+.39,-.07,.15,.41,.19,walls.stone);
       box((index%2?1:-1)*.34,height+.61,-.07,.20,.048,.23,granite);
       const facade=d*.5;
@@ -6286,12 +6302,14 @@ function buildCoasterTown(THREE,scene,terrain,layout={}){
     const square=new THREE.Vector3(3.1,terrain(3.1,-5.3)+.025,-5.3);
     addBox(mosaic,square,1.69,.048,1.5,0,0,false);
   }
-  for(const [material,{matrices,cast}] of batches){
-    const tiles=new THREE.InstancedMesh(brickUnit,material,matrices.length);
-    matrices.forEach((matrix,index)=>tiles.setMatrixAt(index,matrix));
-    tiles.instanceMatrix.needsUpdate=true;
-    tiles.castShadow=cast;tiles.receiveShadow=true;tiles.frustumCulled=false;
-    town.add(tiles);
+  for(const [geometry,pieces] of batches){
+    for(const [material,{matrices,cast}] of pieces){
+      const tiles=new THREE.InstancedMesh(geometry,material,matrices.length);
+      matrices.forEach((matrix,index)=>tiles.setMatrixAt(index,matrix));
+      tiles.instanceMatrix.needsUpdate=true;
+      tiles.castShadow=cast;tiles.receiveShadow=true;tiles.frustumCulled=false;
+      town.add(tiles);
+    }
   }
   return town;
 }
@@ -7235,12 +7253,12 @@ function buildDunLaoghaire(THREE,scene,terrain,windowLights){
   box(hotel,cream,0,.84,-.091,1.10,1.63,1.49);
   box(hotel,trim,0,.21,0,2.99,.09,1.47);
   box(hotel,trim,0,1.548,0,3.06,.085,1.52);
-  roof(hotel,slate,3.11,1.60,.34,0,1.58,0);
-  roof(hotel,slate,1.21,1.19,.48,0,1.64,-.235);
+  roof(hotel,slate,3.13,1.64,.34,0,1.58,0);
+  roof(hotel,slate,1.24,1.62,.48,0,1.646,-.091);
   for(const side of [-1,1]){
     const x=side*1.265;
     box(hotel,cream,x,.824,-.138,.47,1.62,1.53);
-    roof(hotel,slate,.54,1.59,.39,x,1.61,-.136);
+    roof(hotel,slate,.57,1.66,.39,x,1.618,-.138);
     box(hotel,brick,x,1.95,.28,.14,.36,.18);
     box(hotel,trim,x,2.13,.28,.17,.048,.22);
   }
@@ -7262,9 +7280,9 @@ function buildDunLaoghaire(THREE,scene,terrain,windowLights){
   const church=group(harbour,'Mariners’ Church and Maritime Museum',churchLot.x,terrain(churchLot.x,churchLot.z),churchLot.z,.04);
   box(church,masonry,0,.454,-.05,1.02,.91,1.38);
   box(church,granite,0,.06,-.06,1.09,.13,1.45);
-  const cross=new THREE.Shape();cross.moveTo(-.55,0);cross.lineTo(0,.48);cross.lineTo(.55,0);cross.closePath();
-  const cover=new THREE.ExtrudeGeometry(cross,{depth:1.44,bevelEnabled:false});
-  object(church,cover,slate,0,.91,-.771);
+  const cross=new THREE.Shape();cross.moveTo(-.567,0);cross.lineTo(0,.48);cross.lineTo(.567,0);cross.closePath();
+  const cover=new THREE.ExtrudeGeometry(cross,{depth:1.48,bevelEnabled:false});
+  object(church,cover,slate,0,.901,-.79);
   box(church,masonry,0,1.00,-.81,.54,2.02,.52);
   box(church,granite,0,1.425,-.81,.571,.064,.55);
   box(church,coping,0,1.997,-.81,.58,.069,.57);
