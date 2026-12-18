@@ -192,6 +192,7 @@ html[data-cab-view] #drive{display:none}
     <div class="gull-actions"><button type="button" id="seagull-flap">Flap</button><button type="button" id="seagull-land">Land</button><button type="button" id="seagull-reset">Reset</button></div>
   </div>
   <output id="seagull-status" aria-live="polite"></output>
+  <button type="button" id="seagull-board" hidden>Board DART</button>
   <div class="gull-inputs">
     <div class="gull-steer" aria-label="Steer seagull">
       <button type="button" data-flight="ArrowLeft" aria-label="Turn left">←</button>
@@ -202,7 +203,7 @@ html[data-cab-view] #drive{display:none}
     <button type="button" id="seagull-drop">Drop</button>
     <button type="button" id="seagull-steal" disabled>Steal chips</button>
   </div>
-  <small>Hold Space to fly · Release to glide · WASD or arrows to steer or walk · P to drop · E to steal · L to land · Esc to exit</small>
+  <small>Hold Space to fly · Release to glide · WASD or arrows to steer or walk · B at an open door · P to drop · E to steal · L to land · V to switch gulls · Esc to exit</small>
 </section>
 <section id="weather-modes" aria-label="Weather modes" hidden>
   <button type="button" id="dublin-live" aria-label="Dublin Live" title="Dublin Live · Open-Meteo" aria-pressed="true">
@@ -7672,6 +7673,29 @@ function buildHerringGull(THREE,parent){
   return {bird,carriedChip,flap};
 }
 
+function buildPatrollingGull(THREE,scene){
+  const bird=new THREE.Group();
+  bird.name='Patrolling herring gull';bird.scale.setScalar(.062);scene.add(bird);
+  const white=new THREE.MeshLambertMaterial({color:0xf1efe4});
+  const silver=new THREE.MeshLambertMaterial({color:0xabb0b9,side:THREE.DoubleSide});
+  const dark=new THREE.MeshLambertMaterial({color:0x33383d,side:THREE.DoubleSide});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),white);
+  body.scale.set(.17,.15,.41);bird.add(body);
+  const head=new THREE.Mesh(body.geometry,white);
+  head.position.set(0,.11,-.28);head.scale.set(.11,.11,.15);bird.add(head);
+  const wings=[-1,1].map(side=>{
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([
+      side*.1,0,-.14,side*.54,.04,-.095,side*1.02,-.10,.18,
+      side*.51,-.01,.18,side*.1,0,.16
+    ],3));
+    geo.setIndex([0,1,3,0,3,4,1,2,3]);geo.addGroup(0,6,0);geo.addGroup(6,3,1);
+    geo.computeVertexNormals();
+    const wing=new THREE.Mesh(geo,[silver,dark]);bird.add(wing);return {side,wing};
+  });
+  return {bird,flap(age){for(const {side,wing} of wings)wing.rotation.z=age<.36?side*Math.sin(age/.36*2*Math.PI)*.43:0;}};
+}
+
 </script>
 <script>
 /* Chase-camera flight and ballistics for the Dublin Bay edition. */
@@ -7735,7 +7759,7 @@ function makeSeagullSurfaceCast(THREE,roots){
   };
 }
 
-function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
+function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,railway,onMode){
   const button=document.getElementById('seagull-mode');
   const panel=document.getElementById('seagull-controls');
   const score=document.getElementById('seagull-score');
@@ -7747,15 +7771,25 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
   const dropButton=document.getElementById('seagull-drop');
   const landButton=document.getElementById('seagull-land');
   const flapButton=document.getElementById('seagull-flap');
+  const boardButton=document.getElementById('seagull-board');
   const keys=new Set();
   const camera=new THREE.PerspectiveCamera(59,1,.04,450);
   const group=new THREE.Group();group.name='Seagull flight';group.visible=false;scene.add(group);
   const {bird,carriedChip,flap}=buildHerringGull(THREE,group);
+  const flock=Array.from({length:3},()=>buildPatrollingGull(THREE,scene));
+  let selected=0;
+  const trainHit={point:new THREE.Vector3(),normal:new THREE.Vector3(),fraction:1,car:null};
   let castSurface;
   // Defer the index until flight is first used.
   function traceSurface(from,to,out){
     castSurface??=makeSeagullSurfaceCast(THREE,surfaceRoots);
-    return castSurface(from,to,out);
+    out.car=null;
+    const scenery=castSurface(from,to,out);
+    if(railway.castSurfaces(from,to,trainHit)&&(!scenery||trainHit.fraction<out.fraction)){
+      out.point.copy(trainHit.point);out.normal.copy(trainHit.normal);
+      out.fraction=trainHit.fraction;out.car=trainHit.car;return true;
+    }
+    return scenery;
   }
   function shape(parent,geometry,material,x,y,z,sx,sy,sz){
     const mesh=new THREE.Mesh(geometry,material);
@@ -7821,10 +7855,17 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
   const up=new THREE.Vector3(0,1,0),decalFront=new THREE.Vector3(0,0,1);
   const impact={age:Infinity,duration:2.4,size:1,walker:null,offset:new THREE.Vector3()};
   const surface={point:new THREE.Vector3(),normal:new THREE.Vector3(),fraction:1};
+  const boardingHit={point:new THREE.Vector3(),normal:new THREE.Vector3(),fraction:1};
+  const doorMarker=new THREE.Mesh(new THREE.RingGeometry(.036,.051,30),
+    new THREE.MeshBasicMaterial({color:0xb7f292,side:THREE.DoubleSide,depthWrite:false}));
+  doorMarker.visible=false;group.add(doorMarker);
   const groundNormal=new THREE.Vector3();
   const previousShot=new THREE.Vector3(),landingProbe=new THREE.Vector3();
   const landingPoint=new THREE.Vector3(),landingStart=new THREE.Vector3();
   const footProbe=new THREE.Vector3(),stepStart=new THREE.Vector3();
+  const rideOffset=new THREE.Vector3(),landingOffset=new THREE.Vector3(),patrolAnchor=new THREE.Vector3();
+  let rideCar=null,landingCar=null,rideHeading=0;
+  let boarding=null;
   const forward=new THREE.Vector3(),look=new THREE.Vector3(),position=new THREE.Vector3();
   const sample=new THREE.Vector3(),eye=new THREE.Vector3(),cameraFocus=new THREE.Vector3();
   let active=false,yaw=0,pitch=0,bank=0,velocity=0,lift=0,flapAge=Infinity,clock=0,hitCount=0,chips=0;
@@ -7900,6 +7941,11 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
       eye.y=Math.max(position.y+.49,floor(eye.x,eye.z)+.165);
       look.copy(position).addScaledVector(forward,.76);
       look.y-=.54;
+      if(rideCar||boarding){
+        cameraFocus.copy(position);cameraFocus.y+=.017;
+        if(traceSurface(cameraFocus,eye,surface))eye.lerpVectors(cameraFocus,surface.point,.76);
+        look.copy(cameraFocus).addScaledVector(forward,.2);
+      }
     }
     camera.position.lerp(eye,dt===0?1:1-Math.exp(-dt*13));
     camera.lookAt(look);
@@ -7911,16 +7957,47 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     button.setAttribute('aria-pressed',String(active));
     onMode?.(active);
     button.blur();
-    if(!active)return;
-    position.set(-10.91,2.44,3.59);bird.position.copy(position);
-    yaw=-Math.PI/2;pitch=bank=lift=clock=0;velocity=1.45;flapAge=Infinity;
+    if(!active){releaseBird();return;}
+    takeBird();
+  }
+  function releaseBird(){
+    const model=flock[selected].bird;
+    model.position.copy(position);model.rotation.y=-yaw;model.visible=true;
+  }
+  function updateFlock(t,dt){
+    const train=railway.motion().point;
+    for(const [i,model] of flock.entries()){
+      model.bird.visible=!active||i!==selected;
+      if(!model.bird.visible)continue;
+      const angle=t*(.19+i*.031)+i*2.18,radius=2.5+i*1.25;
+      if(i===0)patrolAnchor.copy(train);
+      else patrolAnchor.set(-8+i*4,1,-1+i*2.1);
+      const x=patrolAnchor.x+radius*Math.cos(angle),z=patrolAnchor.z+radius*Math.sin(angle);
+      const y=Math.max(ground(x,z)+2.5,patrolAnchor.y+2.5)+.25*Math.sin(t*.73+i);
+      if(t<.15)model.bird.position.set(x,y,z);
+      else model.bird.position.lerp(sample.set(x,y,z),1-Math.exp(-dt*2));
+      model.bird.rotation.set(-.06,Math.PI-angle+.12,.25);
+      model.flap((t+i*.24)%1.1);
+    }
+  }
+  function takeBird(resetScore=true){
+    const model=flock[selected].bird;
+    position.copy(model.position);model.visible=false;bird.position.copy(position);
+    yaw=-model.rotation.y;pitch=bank=lift=clock=0;velocity=1.45;flapAge=Infinity;
     perched=afloat=walking=false;landingAge=-1;walkPhase=0;
-    bird.rotation.set(0,0,0);reset();follow(0);update(.001);
+    rideCar=landingCar=boarding=null;
+    if(resetScore)reset();
+    else{
+      swoop=locked=null;carryTime=0;shot.mesh.visible=false;
+      impact.age=Infinity;outcomeUntil=0;
+    }
+    bird.rotation.set(0,0,0);follow(0);update(.001);
   }
   function findFooting(from,reach,minUp=.73){
     landingProbe.copy(from);landingProbe.y-=reach;
     const terrain=ground(from.x,from.z);
     if(!traceSurface(from,landingProbe,surface)||surface.point.y<terrain){
+      surface.car=null;
       surface.point.set(from.x,terrain,from.z);
       surface.normal.copy(sampleGroundNormal(from.x,from.z,ground));
     }
@@ -7932,15 +8009,17 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     footProbe.set(position.x+Math.sin(yaw)*distance,position.y+.052,position.z-Math.cos(yaw)*distance);
     if(!findFooting(footProbe,.104))return false;
     const height=surface.point.y+footClearance;
+    const support=surface.car;
     stepStart.copy(position);stepStart.y+=.018;
     footProbe.y=height+.018;
     if(traceSurface(stepStart,footProbe,surface)&&surface.normal.y<.62)return false;
     position.set(footProbe.x,height,footProbe.z);
+    rideCar=support;
     walkPhase+=dt*13;
     return true;
   }
   function landOrTakeOff(){
-    if(!active||swoop||landingAge>=0)return;
+    if(!active||swoop||boarding||landingAge>=0)return;
     if(perched){flapWings();return;}
     landingStart.copy(position);
     landingPoint.copy(position);
@@ -7949,15 +8028,55 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
       return;
     }
     landingPoint.y=surface.point.y+footClearance;
+    landingCar=surface.car;
+    if(landingCar)landingCar.worldToLocal(landingOffset.copy(landingPoint));
     landingAge=0;locked=null;
     outcome('Landing…',.65);
   }
   function flapWings(){
-    if(!active||swoop||flapAge<.13)return;
+    if(!active||swoop||boarding||flapAge<.13)return;
     lift=perched?1.05:Math.min(1.28,Math.max(lift,-.12)+.68);
     velocity=Math.min(maxSpeed,velocity+.92);
     flapAge=0;landingAge=-1;
     perched=afloat=false;
+  }
+  function availableDoor(){
+    if(boarding||swoop||landingAge>=0)return null;
+    return railway.nearbyDoor(position,approach=>!traceSurface(position,approach,boardingHit));
+  }
+  function boardTrain(){
+    if(!active)return;
+    const door=availableDoor();
+    if(!door){
+      outcome('Move alongside an open DART doorway.');
+      return;
+    }
+    const {car,x,side,exit}=door;
+    const approach=new THREE.Vector3(x,2.14,side*(exit?.50:1.92));
+    const through=new THREE.Vector3(x,2.14,side*(exit?2.32:.50));
+    if(traceSurface(car.localToWorld(approach.clone()),car.localToWorld(through.clone()),boardingHit)){
+      outcome('The doorway is blocked. Try another open door.');
+      return;
+    }
+    if(!railway.holdDoors())return;
+    boarding={car,exit,elapsed:0,from:car.worldToLocal(position.clone()),approach,through};
+    keys.clear();flapPointer=null;perched=afloat=false;rideCar=locked=null;
+    velocity=lift=pitch=bank=0;
+    outcome(exit?'Leaving the DART…':'Boarding the DART…',1.1);
+  }
+  function updateBoarding(dt){
+    const move=boarding;
+    move.elapsed+=dt;
+    const aligned=move.elapsed>=.48;
+    const t=THREE.MathUtils.smoothstep(move.elapsed,aligned?.48:0,aligned?.94:.48);
+    position.copy(aligned?move.approach:move.from).lerp(aligned?move.through:move.approach,t);
+    move.car.localToWorld(position);
+    const delta=move.car.localToWorld(sample.copy(move.through)).sub(position);
+    if(aligned&&delta.lengthSq()>.00001)yaw=Math.atan2(delta.x,-delta.z);
+    if(move.elapsed>=.94){
+      boarding=null;
+      outcome(move.exit?'Outside the DART':'Inside the DART');
+    }
   }
   function arc(origin,vel,age,out){
     out.copy(origin).addScaledVector(vel,age);out.y-=gravity*.5*age*age;
@@ -8036,7 +8155,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     return hasAim;
   }
   function drop(){
-    if(!active||shot.mesh.visible||swoop||perched||landingAge>=0)return;
+    if(!active||shot.mesh.visible||swoop||boarding||perched||landingAge>=0)return;
     planDrop();
     shot.origin.copy(throwOrigin);shot.velocity.copy(locked?.velocity??throwVelocity);
     shot.age=0;shot.mesh.position.copy(shot.origin);shot.mesh.visible=true;
@@ -8114,7 +8233,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     outcome(hitCount===targets.length?'All targets hit. Cruise or look for chips.':target.name+' hit!');
   }
   function steal(){
-    if(!active||swoop||shot.mesh.visible||perched||landingAge>=0)return;
+    if(!active||swoop||boarding||shot.mesh.visible||perched||landingAge>=0)return;
     planDrop();
     if(!locked?.canSteal)return;
     const walker=locked.walker,hand=walker.location(handPosition);
@@ -8152,6 +8271,10 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
   }
   function update(dt){
     if(!active)return;
+    if(rideCar){
+      rideCar.localToWorld(position.copy(rideOffset));
+      yaw-=rideCar.rotation.y-rideHeading;
+    }
     clock+=dt;flapAge+=dt;carryTime=Math.max(0,carryTime-dt);
     if((keys.has('Space')||flapPointer!==null)&&flapAge>=flapInterval)flapWings();
     carriedChip.visible=carryTime>0;
@@ -8160,14 +8283,16 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     const climb=Number(key('KeyW','ArrowUp'))-Number(key('KeyS','ArrowDown'));
     const brake=key('ShiftLeft','ShiftRight');
     walking=false;
-    if(landingAge>=0){
+    if(boarding)updateBoarding(dt);
+    else if(landingAge>=0){
+      if(landingCar)landingCar.localToWorld(landingPoint.copy(landingOffset));
       landingAge+=dt;
       const t=THREE.MathUtils.smoothstep(landingAge,0,.56);
       position.copy(landingStart).lerp(landingPoint,t);
       pitch=-.29*Math.sin(t*Math.PI);
       bank=velocity=lift=0;
       if(landingAge>=.56){
-        perched=true;landingAge=-1;
+        perched=true;landingAge=-1;rideCar=landingCar;
       }
     }else if(perched){
       yaw+=turn*1.8*dt;
@@ -8192,20 +8317,28 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
         if(distance>28.3){position.x*=28.3/distance;position.z*=28.3/distance;}
       }
       position.y=Math.min(14.5,position.y+lift*dt);
-      if(traceSurface(stepStart,position,surface)&&surface.normal.y<.34){
-        position.x=stepStart.x;position.z=stepStart.z;velocity=0;
+      if(traceSurface(stepStart,position,surface)){
+        if(surface.normal.y<.34){
+          position.copy(surface.point).addScaledVector(surface.normal,.012);velocity=0;
+          if(surface.normal.y<-.34)lift=Math.min(0,lift);
+        }else if(lift<=0){
+          position.copy(surface.point).addScaledVector(surface.normal,footClearance);
+          rideCar=surface.car;perched=true;
+        }
       }
-      if(lift<0){
+      if(!perched&&lift<0){
         footProbe.set(position.x,stepStart.y+.07,position.z);
         const supported=findFooting(footProbe,Math.max(.1,footProbe.y-position.y+.026),.34);
         if(supported&&position.y<=surface.point.y+footClearance){
-          position.y=surface.point.y+footClearance;perched=true;
+          position.y=surface.point.y+footClearance;rideCar=surface.car;perched=true;
         }else if(!supported&&position.y<=.045&&ground(position.x,position.z)<=.07){
           position.y=.045;perched=afloat=true;
         }
-        if(perched){lift=velocity=pitch=bank=0;locked=null;}
       }
+      if(perched){lift=velocity=pitch=bank=0;locked=null;}
     }
+    if(!perched)rideCar=railway.carriageAt(position);
+    if(rideCar){rideCar.worldToLocal(rideOffset.copy(position));rideHeading=rideCar.rotation.y;}
     bird.position.copy(position);bird.rotation.set(pitch*.76,-yaw,bank,'YXZ');
     if(walking)bird.position.y+=.002*(1-Math.cos(walkPhase*2));
     flap(flapAge,perched,walking,walkPhase,climb);
@@ -8213,7 +8346,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     for(let step=0;step<steps&&shot.mesh.visible;step++)updateShot(dt/steps);
     updateSplash(dt);
     follow(dt);
-    const canAim=!perched&&landingAge<0&&!swoop;
+    const canAim=!perched&&landingAge<0&&!swoop&&!boarding;
     if(!canAim)locked=null;
     aim.visible=canAim&&planDrop()&&!locked&&!shot.mesh.visible;
     if(aim.visible)aim.position.set(predicted.x,predicted.y+.026,predicted.z);
@@ -8225,8 +8358,18 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
       walkerMarker.position.set(head.x,head.y-.109,head.z);
       walkerMarker.material.color.setHex(locked.canSteal?0x80dbbd:0xb5ed90);
     }
-    if(clock>=outcomeUntil&&!swoop&&landingAge<0){
-      if(perched)showMessage(afloat?'Afloat · Space to take off':walking?'Walking · Space to take off':'Parked · WASD to walk · Space to take off');
+    const door=availableDoor();
+    boardButton.hidden=door===null;
+    doorMarker.visible=door!==null;
+    if(door){
+      const label=door.exit?'Exit DART':'Board DART';
+      if(boardButton.textContent!==label)boardButton.textContent=label;
+      door.car.localToWorld(doorMarker.position.set(door.x,2.14,door.side*1.53));
+      door.car.getWorldQuaternion(doorMarker.quaternion);
+    }
+    if(clock>=outcomeUntil&&!swoop&&!boarding&&landingAge<0){
+      if(door)showMessage(door.exit?'Open door · B to exit':'Open door · B to board');
+      else if(perched)showMessage(rideCar?'Riding the DART · Space to take off':afloat?'Afloat · Space to take off':walking?'Walking · Space to take off':'Parked · WASD to walk · Space to take off');
       else if(locked?.target&&!shot.mesh.visible)showMessage('Locked on '+locked.target.name+' · P to drop');
       else if(locked?.canSteal)showMessage('Pedestrian locked · P to drop or E to steal');
       else if(locked?.walker)showMessage('Pedestrian locked · P to drop');
@@ -8236,7 +8379,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     panel.toggleAttribute('data-chip-lock',Boolean(locked?.canSteal));
     stealButton.disabled=!locked?.canSteal;
     dropButton.disabled=!canAim||shot.mesh.visible;
-    landButton.disabled=landingAge>=0||Boolean(swoop);
+    landButton.disabled=landingAge>=0||Boolean(swoop||boarding);
     const landLabel=perched?'Take off':'Land';
     if(landButton.textContent!==landLabel)landButton.textContent=landLabel;
   }
@@ -8248,7 +8391,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
     if(code==='KeyG'||(active&&code==='Escape')){
       event.preventDefault();
       if(!event.repeat)toggle();
-    }else if(active&&(movement.has(code)||['Space','KeyP','KeyE','KeyL'].includes(code))){
+    }else if(active&&(movement.has(code)||['Space','KeyP','KeyE','KeyL','KeyV','KeyB'].includes(code))){
       event.preventDefault();
       if(code==='Space'){
         if(!event.repeat&&!keys.has(code)){keys.add(code);flapWings();}
@@ -8256,6 +8399,11 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
       else if(code==='KeyP'){if(!event.repeat)drop();}
       else if(code==='KeyE'){if(!event.repeat)steal();}
       else if(code==='KeyL'){if(!event.repeat)landOrTakeOff();}
+      else if(code==='KeyB'){if(!event.repeat)boardTrain();}
+      else if(code==='KeyV'&&!event.repeat){
+        releaseBird();
+        selected=(selected+1)%flock.length;takeBird(false);
+      }
       else keys.add(code);
     }
   });
@@ -8282,14 +8430,15 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
   flapButton.addEventListener('click',event=>{if(event.detail===0)flapWings();});
   stealButton.addEventListener('click',steal);
   landButton.addEventListener('click',landOrTakeOff);
+  boardButton.addEventListener('click',boardTrain);
   document.getElementById('seagull-reset').addEventListener('click',reset);
   button.addEventListener('click',toggle);
   button.hidden=false;
-  return {camera,update,exit(){if(active)toggle();},get active(){return active;},
+  return {camera,update,updateFlock,exit(){if(active)toggle();},get active(){return active;},
     snapshot:()=>({active,hitCount,chips,peopleHit:peopleHit.size,targetCount:targets.length,
       speed:velocity,stealReady:Boolean(locked?.canSteal),
       lock:locked?.target?.name??(locked?.canSteal?'chips':locked?.walker?'pedestrian':null),dropInFlight:shot.mesh.visible,splash:splat.visible,
-      perched,walking,
+      perched,walking,riding:Boolean(rideCar),boarding:Boolean(boarding),boardReady:!boardButton.hidden,selected,
       position:position.toArray(),aim:predicted.toArray(),visible:aim.visible})};
 }
 
@@ -8927,6 +9076,7 @@ function addRailway(THREE, scene, setup) {
   let doorTarget=0,doorProgress=0,doorSide=0,doorDelay=0,serviceBrake=0;
   const keys=new Set();
   const cars=[];
+  const carSurfaces=new Map();
   const doorMeshes=[];
   const bellowsMaterial=color(0x2c2c29);
   const gangways=Array.from({length:ids.length-1},()=>{
@@ -9011,6 +9161,11 @@ function addRailway(THREE, scene, setup) {
       }
       model.traverse(obj=>{
         if(!obj.isMesh) return;
+        if(openRoute&&/^(Roof|Livery|Glazing|EPDM|Saloon|Seat) ·/.test(obj.material.name)){
+          if(!carSurfaces.has(model))carSurfaces.set(model,[]);
+          obj.geometry.computeBoundingBox();
+          carSurfaces.get(model).push(obj);
+        }
         if(openRoute&&obj.userData.doorSlide){
           doorMeshes.push({obj,rest:obj.position.x,slide:obj.userData.doorSlide,
             side:obj.userData.doorSide*(index===0?1:-1)});
@@ -9145,10 +9300,97 @@ function addRailway(THREE, scene, setup) {
     const nose=noseDistance();
     setup.followTarget(at(focus).add(new THREE.Vector3(0,.14,0)),dt,tangent(focus),nose,direction);
   }
+  const trainRay=new THREE.Raycaster(),trainDirection=new THREE.Vector3();
+  const trainBounds=new THREE.Box3(),localPoint=new THREE.Vector3(),trainNormal=new THREE.Matrix3();
+  const collider=new THREE.Mesh(undefined,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  const localBounds=new THREE.Box3(new THREE.Vector3(-10.6,.28,-1.6),new THREE.Vector3(10.6,4.65,1.6));
+  function castSurfaces(from,to,out){
+    trainDirection.subVectors(to,from);
+    const len=trainDirection.length();
+    if(len<1e-6)return false;
+    trainRay.set(from,trainDirection.multiplyScalar(1/len));trainRay.far=len;
+    let found=false;
+    for(const [car,meshes] of carSurfaces){
+      if(!trainRay.ray.intersectsBox(trainBounds.copy(localBounds).applyMatrix4(car.matrixWorld)))continue;
+      for(const mesh of meshes){
+        if(!trainRay.ray.intersectsBox(trainBounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld)))continue;
+        collider.geometry=mesh.geometry;collider.matrixWorld.copy(mesh.matrixWorld);
+        const contact=trainRay.intersectObject(collider,false)[0];
+        if(!contact||contact.distance>trainRay.far)continue;
+        trainRay.far=contact.distance;
+        out.point.copy(contact.point);out.car=car;
+        out.normal.copy(contact.face.normal).applyNormalMatrix(trainNormal.getNormalMatrix(mesh.matrixWorld));
+        if(out.normal.dot(trainDirection)>0)out.normal.negate();
+        out.fraction=contact.distance/len;found=true;
+      }
+    }
+    return found;
+  }
+  function carriageAt(point){
+    return cars.find(car=>{
+      car.worldToLocal(localPoint.copy(point));
+      return Math.abs(localPoint.x)<9.85&&Math.abs(localPoint.z)<1.29&&localPoint.y>1&&localPoint.y<3.52;
+    })??null;
+  }
+  const doorwayPoint=new THREE.Vector3();
+  const doorCentres=[-4.55,4.62];
+  let boardingHold=0;
+  function nearbyDoor(point,eligible){
+    if(!doorTarget||doorProgress<.98||speed>.03)return null;
+    const inside=carriageAt(point);
+    let nearest=null,best=.89;
+    for(const [index,car] of cars.entries()){
+      if(inside&&inside!==car)continue;
+      const side=doorSide*(index===0?1:-1);
+      car.worldToLocal(localPoint.copy(point));
+      if(!inside&&(localPoint.z*side<1.25||localPoint.y>4.7))continue;
+      for(const x of doorCentres){
+        const approach=car.localToWorld(doorwayPoint.set(x,2.14,side*(inside?.50:1.92)));
+        const distance=approach.distanceTo(point);
+        if(distance>=best||!eligible(approach))continue;
+        best=distance;nearest={car,x,side,exit:Boolean(inside)};
+      }
+    }
+    return nearest;
+  }
+  function holdDoors(){
+    if(!doorTarget||doorProgress<.98||speed>.03)return false;
+    boardingHold=1.25;
+    return true;
+  }
+  let automatic=false,serviceStop=null,dwell=0;
+  function nextServiceStop(){
+    const centre=distance-formationHalf;
+    return direction===1?stops.find(stop=>stop.distance>centre+.03):
+      stops.findLast(stop=>stop.distance<centre-.03);
+  }
+  function runService(dt){
+    if(!serviceStop)serviceStop=(speed<=.03?atStation():null)??nextServiceStop()??stops[direction===1?stops.length-1:0];
+    const target=serviceStop.distance+formationHalf;
+    const gap=Math.max(0,(target-distance)*direction);
+    if(gap>.001){
+      if(doorTarget){commandDoors(false);return;}
+      if(doorProgress||doorDelay)return;
+      const desired=Math.min(11,Math.sqrt(2*2.6*gap/worldUnitsPerMetre));
+      speed+=THREE.MathUtils.clamp(desired-speed,-3.2*dt,2.45*dt);
+      const travel=Math.min(gap,speed*worldUnitsPerMetre*dt);
+      distance+=direction*travel;
+      if(travel===gap){distance=target;speed=0;}
+      return;
+    }
+    distance=target;speed=0;
+    if(dwell===0){commandDoors(true);dwell=.001;}
+    if(doorProgress>.98||!doorMeshes.length)dwell+=dt;
+    if(dwell>=9&&doorTarget&&boardingHold===0)commandDoors(false);
+    if(dwell<9||doorTarget||doorProgress||doorDelay)return;
+    if((direction===1&&distance>=end-.001)||(direction===-1&&distance<=start+.001))reverseTrain();
+    serviceStop=nextServiceStop()??null;dwell=0;
+  }
   return {
     line,
     stops,
     drivingCab:()=>cars[direction===1?0:cars.length-1]??null,
+    castSurfaces,carriageAt,nearbyDoor,holdDoors,
     commandDoors,
     reverseTrain,
     setFollow,
@@ -9163,6 +9405,12 @@ function addRailway(THREE, scene, setup) {
     length: length/worldUnitsPerMetre,
     update(dt) {
       if(!ready) return;
+      boardingHold=Math.max(0,boardingHold-dt);
+      const autopilot=openRoute&&Boolean(setup.automatic?.());
+      if(automatic!==autopilot){
+        automatic=autopilot;serviceStop=null;dwell=0;
+        if(automatic)releaseControls();
+      }
       const tractionLocked=doorTarget||doorProgress||doorDelay;
       const power=keys.has('KeyW')||keys.has('ArrowUp')?1:throttle;
       if(setup.coaster){
@@ -9171,12 +9419,15 @@ function addRailway(THREE, scene, setup) {
         const liftAssist=!brake&&power>.2&&slope>.30?Math.min(5,power*6):0;
         speed=speed<.025&&power===0?0:THREE.MathUtils.clamp(speed+acceleration*dt,liftAssist,24);
       } else if(openRoute){
-        const braking=Math.max(Number(brake),serviceBrake);
-        speed=tractionLocked?0:THREE.MathUtils.clamp(speed+(braking?-5.1*braking:power*3.25-.20-speed*.065)*dt,0,15);
-        const next=distance+direction*speed*worldUnitsPerMetre*dt;
-        distance=THREE.MathUtils.clamp(next,start,end);
-        if((direction===1&&distance>=end)||(direction===-1&&distance<=start)){
-          speed=0;throttle=0;throttleInput.value=0;
+        if(automatic)runService(dt);
+        else{
+          const braking=Math.max(Number(brake),serviceBrake);
+          speed=tractionLocked?0:THREE.MathUtils.clamp(speed+(braking?-5.1*braking:power*3.25-.20-speed*.065)*dt,0,15);
+          const next=distance+direction*speed*worldUnitsPerMetre*dt;
+          distance=THREE.MathUtils.clamp(next,start,end);
+          if((direction===1&&distance>=end)||(direction===-1&&distance<=start)){
+            speed=0;throttle=0;throttleInput.value=0;
+          }
         }
         const movement=Math.max(0,dt-doorDelay);
         doorDelay=Math.max(0,doorDelay-dt);
@@ -9198,7 +9449,7 @@ function addRailway(THREE, scene, setup) {
       reverse.disabled=speed>.03||Boolean(doorTarget||doorProgress||doorDelay);
       state.textContent=doorTarget?(doorProgress===1?'Doors open':'Doors opening'):
         doorProgress||doorDelay?'Doors closing':brake||serviceBrake?'Braking':speed>.03?'Running':'Ready';
-      if(follow) focusCamera(dt);
+      if(follow&&!setup.inputBlocked?.()) focusCamera(dt);
     },
     updateLights(night){
       cabinMaterial.emissiveIntensity=night*1.15;
@@ -9216,7 +9467,7 @@ function addRailway(THREE, scene, setup) {
       return {speed,point:at(wake),tangent:tangent(wake),distance:wake,direction,nose:noseDistance()};
     },
     snapshot(){return {ready,speed,direction,distance,follow,carCount:cars.length,
-      ...(openRoute?{station:atStation()?.name??null,doorProgress,doorSide,doorMeshes:doorMeshes.length,
+      ...(openRoute?{automatic,station:atStation()?.name??null,doorProgress,doorSide,doorMeshes:doorMeshes.length,
         doorsRequested:Boolean(doorTarget),interlock:!doorTarget&&!doorProgress&&!doorDelay,
         throttle,controller:serviceBrake?-serviceBrake:throttle,traction:doorTarget||doorProgress||doorDelay?0:
           keys.has('KeyW')||keys.has('ArrowUp')?1:throttle,braking:Math.max(Number(brake),serviceBrake)}:{})};}
@@ -10468,6 +10719,7 @@ var railway=addRailway(THREE,scene,{
   coaster:coasterEdition,startIndex:coast.startIndex,stations:coast.stations,waterCrossing:coast.waterCrossing,
   points:coast.points,
   inputBlocked:()=>Boolean(seagullMode?.active||(dublinEdition&&!followingTrain&&streetIndex<0)),
+  automatic:dublinEdition?()=>Boolean(seagullMode?.active||(!followingTrain&&streetIndex<0)):null,
   decorateCab:dartCab?.build,
   doorSound:dartAudio?.door,
   terrain:H,
@@ -10542,11 +10794,11 @@ function syncDublinInterface(){
   const showModes=dublinReady&&!overview;
   overviewHud.hidden=startDriving.hidden=!dublinReady||!overview;
   driveHud.hidden=!dublinReady||!followingTrain||inCab||inFlight;
-  sceneViews.hidden=weatherModes.hidden=trainSound.hidden=!showModes;
+  sceneViews.hidden=!dublinReady;
+  islandButton.hidden=streetButton.hidden=weatherModes.hidden=trainSound.hidden=!showModes;
 }
 if(dublinEdition){
   document.getElementById('dart-control-title').hidden=false;
-  islandButton.hidden=false;
   startDriving.addEventListener('click',event=>{
     railway.setFollow(true);
     if(event.detail===0)document.getElementById('power').focus();
@@ -10558,7 +10810,7 @@ if(dublinEdition){
     if(event.detail===0)startDriving.focus();
   });
   const splashSurfaces=[...coast.splashSurfaces,scene.getObjectByName('Island stations and cottages')];
-  seagullMode=buildSeagullMode(THREE,scene,H,coast.pedestrians,splashSurfaces,active=>{
+  seagullMode=buildSeagullMode(THREE,scene,H,coast.pedestrians,splashSurfaces,railway,active=>{
     if(active){railway.releaseControls();streetView(-1);}
     else syncDublinInterface();
   });
@@ -10710,7 +10962,8 @@ var t0=performance.now(), last=t0;
   var t=(now-t0)/1000,dt=Math.max(0,Math.min(.2,(now-last)/1000));last=now;
   U.uTime.value=t;
   if(shoreline.takeChange())refreshCoast();
-  if(!seagullMode?.active)railway.update(dt);
+  railway.update(dt);
+  seagullMode?.updateFlock(t,dt);
   coast.update?.(t);
   sand.update(dt,weather.conditions);
   weather.update(dt);
