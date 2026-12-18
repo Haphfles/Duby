@@ -106,6 +106,7 @@ canvas{display:block;width:100%;height:100%}
 #station-now{font-size:12px;font-weight:600}
 #doors{font:inherit;min-height:33px;flex-shrink:0;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:7px;padding:5px 8px;cursor:pointer}
 #doors:disabled{opacity:.46;cursor:default}
+#doors[data-power-blocked],#cab-close-doors{color:#2d2414;background:#f3cc81;border:1px solid #f8dda6;font-weight:700}
 html[data-edition="dublin-bay"] #views{
   top:calc(env(safe-area-inset-top,0px) + 14px);gap:4px;padding:3px;border-radius:11px;border:1px solid var(--line);background:var(--glass);
 }
@@ -125,8 +126,11 @@ html[data-edition="dublin-bay"] #drive .drive-buttons button,html[data-edition="
 html[data-cab-view] #drive{display:none}
 #dart-sound{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 65px);right:14px;width:36px;height:36px;padding:7px;border:1px solid var(--line);border-radius:9px;background:var(--glass);color:var(--ink);cursor:pointer}
 #dart-sound[aria-pressed="false"] .sound-wave,#dart-sound[aria-pressed="true"] .sound-cross{display:none}
-#cab-hint,#pa-status{position:fixed;left:14px;max-width:min(350px,calc(100vw - 28px));box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--glass);font-size:12px;pointer-events:none}
-#cab-hint{bottom:14px}
+#cab-hint,#cab-power-hint,#pa-status{position:fixed;left:14px;max-width:min(350px,calc(100vw - 28px));box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--glass);font-size:12px}
+#cab-hint,#pa-status{pointer-events:none}
+#cab-hint,#cab-power-hint{bottom:14px}
+#cab-power-hint:not([hidden]){display:flex;align-items:center;gap:9px}
+#cab-close-doors{border-radius:7px;padding:6px 9px;font-family:inherit;cursor:pointer}
 #pa-status{bottom:52px}
 #views button:disabled{opacity:.54;cursor:default}
 #seagull-totals{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 14px);min-width:108px;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--glass);backdrop-filter:blur(12px);font-size:12px;font-weight:600;pointer-events:none}
@@ -184,7 +188,7 @@ html[data-cab-view] #drive{display:none}
 </section>
 <section id="drive" aria-label="DART control" hidden>
   <h2 id="dart-control-title" hidden>DART control</h2>
-  <div class="speed-row"><output id="train-speed" aria-label="Train speed">0</output><span>km/h</span><span id="train-state">Loading DART…</span></div>
+  <div class="speed-row"><output id="train-speed" aria-label="Train speed">0</output><span>km/h</span><span id="train-state" role="status">Loading DART…</span></div>
   <label for="power">Power<input id="power" type="range" min="0" max="100" value="0"></label>
   <div class="drive-buttons"><button id="brake" type="button">Brake</button><button id="reverse" type="button">Forward</button></div>
   <div id="station-controls" hidden>
@@ -193,6 +197,10 @@ html[data-cab-view] #drive{display:none}
   </div>
   </section>
 <output id="cab-hint" role="status" hidden></output>
+<div id="cab-power-hint" hidden>
+  <span role="status">Doors are blocking power.</span>
+  <button id="cab-close-doors" type="button">Close doors</button>
+</div>
 <output id="pa-status" role="status" hidden></output>
 <button type="button" id="dart-sound" aria-label="Mute train sound" aria-pressed="true" hidden>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l4-4v14l-4-4H4z"/><path class="sound-wave" d="M15.8 8.1a5.6 5.6 0 0 1 0 7.8m2.6-10.4a9.1 9.1 0 0 1 0 13"/><path class="sound-cross" d="m16 9 5 6m0-6-5 6"/></svg>
@@ -8610,6 +8618,8 @@ function createDartCab(THREE,canvas,camera,audio){
   let active=false, current=null, railway=null, pointer=null, keyboardPA=false, yaw=0, pitch=0;
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),eye=new THREE.Vector3(),look=new THREE.Vector3();
   const labelOutput=document.getElementById('cab-hint');
+  const powerHint=document.getElementById('cab-power-hint');
+  document.getElementById('cab-close-doors').addEventListener('click',()=>railway.commandDoors(false));
   const homeHint='Drag the power lever · D doors · Hold P for PA';
   const actionNames={lever:'Drag up for power, down for braking',open:'Open doors at a platform',
     close:'Close passenger doors',reverse:'Select the other cab while stopped',mic:'Hold to speak over the PA'};
@@ -8773,6 +8783,8 @@ function createDartCab(THREE,canvas,camera,audio){
   }
 
   function refresh(state,dt){
+    powerHint.hidden=!state.closeDoorsHint;
+    labelOutput.hidden=state.closeDoorsHint;
     const car=railway.drivingCab();
     if(!car||!models.has(car))return false;
     const next=models.get(car);
@@ -8866,6 +8878,7 @@ function createDartCab(THREE,canvas,camera,audio){
   function setActive(value){
     if(active===value)return;
     active=value;yaw=pitch=0;pointer=null;keyboardPA=false;
+    powerHint.hidden=true;
     labelOutput.hidden=!active;
     if(active){feedback(homeHint);audio.activate();}
     else{audio.release(true);canvas.style.cursor='';if(current)current.fill.intensity=0;}
@@ -9072,6 +9085,7 @@ function addRailway(THREE, scene, setup) {
   const end=openRoute?stops.at(-1).distance+formationHalf:length;
   let distance=start, speed=0, direction=1, ready=false, follow=false, throttle=0, brake=false;
   let doorTarget=0,doorProgress=0,doorSide=0,doorDelay=0,serviceBrake=0;
+  let closeDoorsHint=false;
   const keys=new Set();
   const cars=[];
   const carSurfaces=new Map();
@@ -9211,7 +9225,15 @@ function addRailway(THREE, scene, setup) {
     }
     document.getElementById('brake').classList.toggle('held',on);
   }
-  throttleInput.addEventListener('input',()=>{throttle=Number(throttleInput.value)/100;serviceBrake=0;});
+  function setPower(level){
+    if(level>0&&doorTarget)closeDoorsHint=true;
+    throttle=doorTarget||doorProgress||doorDelay?0:Math.max(0,level);
+    throttleInput.value=String(Math.round(throttle*100));
+  }
+  throttleInput.addEventListener('input',()=>{
+    setPower(Number(throttleInput.value)/100);
+    serviceBrake=0;
+  });
   throttleInput.addEventListener('change',()=>throttleInput.blur());
   const brakeButton=document.getElementById('brake');
   brakeButton.addEventListener('pointerdown',event=>{
@@ -9237,7 +9259,7 @@ function addRailway(THREE, scene, setup) {
     if(!ready||speed>.03||doorMeshes.length===0)return false;
     if(!open){
       if(!doorTarget)return false;
-      doorTarget=0;doorDelay=setup.doorSound?.(false)??0;
+      doorTarget=0;closeDoorsHint=false;doorDelay=setup.doorSound?.(false)??0;
       return true;
     }
     const stop=atStation();
@@ -9259,6 +9281,7 @@ function addRailway(THREE, scene, setup) {
     doors.disabled=speed>.03||(!stop&&!doorTarget)||doorMeshes.length===0;
     doors.textContent=doorTarget?'Close doors':'Open doors';
     doors.setAttribute('aria-pressed',String(Boolean(doorTarget)));
+    doors.toggleAttribute('data-power-blocked',closeDoorsHint);
   }
   const view=document.getElementById('follow');
   function setFollow(active) {
@@ -9277,6 +9300,7 @@ function addRailway(THREE, scene, setup) {
     if(event.target.closest?.('button,summary,select,input')&&event.code==='Space') return;
     if(['ArrowUp','ArrowDown','Space','KeyW','KeyS','KeyR','KeyC'].includes(event.code)||(openRoute&&event.code==='KeyD')) event.preventDefault();
     keys.add(event.code);
+    if(doorTarget&&(event.code==='KeyW'||event.code==='ArrowUp'))closeDoorsHint=true;
     if(!event.repeat&&event.code==='KeyR') reverseTrain();
     if(!event.repeat&&event.code==='KeyC') toggleView();
     if(openRoute&&!event.repeat&&event.code==='KeyD') toggleDoors();
@@ -9287,7 +9311,7 @@ function addRailway(THREE, scene, setup) {
     if(['Space','ArrowDown','KeyS'].includes(event.code)&&!['Space','ArrowDown','KeyS'].some(key=>keys.has(key))) setBrake(false);
   });
   function releaseControls(){
-    keys.clear();setBrake(false);throttle=0;serviceBrake=0;throttleInput.value=0;
+    keys.clear();setBrake(false);throttle=0;serviceBrake=0;throttleInput.value=0;closeDoorsHint=false;
   }
   window.addEventListener('blur',releaseControls);
   const finalOffset=()=>setup.coaster?coasterSpacing(distance):offsets[offsets.length-1];
@@ -9392,9 +9416,8 @@ function addRailway(THREE, scene, setup) {
     setController(value){
       if(!ready||!openRoute)return;
       const level=THREE.MathUtils.clamp(value,-1,1);
-      throttle=doorTarget||doorProgress||doorDelay?0:Math.max(0,level);
+      setPower(level);
       serviceBrake=Math.max(0,-level);
-      throttleInput.value=String(Math.round(throttle*100));
     },
     length: length/worldUnitsPerMetre,
     update(dt) {
@@ -9431,7 +9454,6 @@ function addRailway(THREE, scene, setup) {
           const eased=amount*amount*(3-2*amount);
           for(const {obj,rest,slide,side} of doorMeshes)obj.position.x=rest+(side===doorSide?slide*eased:0);
         }
-        throttleInput.disabled=Boolean(doorTarget||doorProgress||doorDelay);
         updateStationControls();
       } else {
         const acceleration=brake?-2.8:power*1.55-.16-speed*.085;
@@ -9441,8 +9463,9 @@ function addRailway(THREE, scene, setup) {
       updateCars();
       speedOut.textContent=String(Math.round(speed*3.6));
       reverse.disabled=speed>.03||Boolean(doorTarget||doorProgress||doorDelay);
-      state.textContent=doorTarget?(doorProgress===1?'Doors open':'Doors opening'):
+      const status=closeDoorsHint?'Close doors to move':doorTarget?(doorProgress===1?'Doors open':'Doors opening'):
         doorProgress||doorDelay?'Doors closing':brake||serviceBrake?'Braking':speed>.03?'Running':'Ready';
+      if(state.textContent!==status)state.textContent=status;
       if(follow&&!setup.inputBlocked?.()) focusCamera(dt);
     },
     updateLights(night){
@@ -9462,7 +9485,7 @@ function addRailway(THREE, scene, setup) {
     },
     snapshot(){return {ready,speed,direction,distance,follow,carCount:cars.length,
       ...(openRoute?{automatic,station:atStation()?.name??null,doorProgress,doorSide,doorMeshes:doorMeshes.length,
-        doorsRequested:Boolean(doorTarget),interlock:!doorTarget&&!doorProgress&&!doorDelay,
+        doorsRequested:Boolean(doorTarget),closeDoorsHint,interlock:!doorTarget&&!doorProgress&&!doorDelay,
         throttle,controller:serviceBrake?-serviceBrake:throttle,traction:doorTarget||doorProgress||doorDelay?0:
           keys.has('KeyW')||keys.has('ArrowUp')?1:throttle,braking:Math.max(Number(brake),serviceBrake)}:{})};}
   };
@@ -10794,6 +10817,11 @@ function syncDublinInterface(){
 }
 if(dublinEdition){
   document.getElementById('dart-control-title').hidden=false;
+  document.addEventListener('click',event=>{
+    if(event.detail===0)return;
+    const button=event.target.closest('button,summary');
+    if(button&&button===document.activeElement)button.blur();
+  });
   startDriving.addEventListener('click',event=>{
     railway.setFollow(true);
     if(event.detail===0)document.getElementById('power').focus();
