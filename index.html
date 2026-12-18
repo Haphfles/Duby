@@ -93,30 +93,30 @@ canvas{display:block;width:100%;height:100%}
 #weather-credit{display:block;color:inherit;font-size:10px;margin:6px 0}
 #lighting-mode{width:100%;margin:0 0 4px}
 #moon-readout{display:block;font-size:11px;margin-bottom:8px}
-#route-guide{position:fixed;right:14px;top:14px;width:180px;max-height:calc(100dvh - 104px);overflow:auto;padding:9px 11px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--glass);backdrop-filter:blur(12px);font-size:12px}
-#route-guide summary{cursor:pointer;font-weight:600}
-#route-stops{margin:7px 0 1px 14px;padding:0}
-#route-stops li{padding:2px 3px}
-#route-stops .current{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#dublin-overview{position:fixed;z-index:1;top:calc(env(safe-area-inset-top,0px) + clamp(15px,4vh,39px));left:0;right:0;text-align:center;color:#123644;font-family:system-ui,sans-serif;pointer-events:none}
+#dublin-overview.is-night{color:#eaf4ff}
+#dublin-overview h1{margin:0;font-size:clamp(38px,5.8vw,72px);font-weight:560;letter-spacing:-.068em;line-height:1}
+#dublin-overview p{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 0;font-size:clamp(13px,1.4vw,16px);font-weight:550;font-variant-numeric:tabular-nums}
+#start-driving{position:fixed;z-index:1;bottom:calc(env(safe-area-inset-bottom,0px) + clamp(18px,5vh,46px));left:50%;transform:translateX(-50%);padding:13px 24px;min-height:46px;border:1px solid #eaf5f0;border-radius:100px;background:#effaf5;color:#123644;font:650 15px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 22px #06263033;cursor:pointer}
+#start-driving:hover{background:#fff}
+#start-driving:focus-visible{outline:2px solid #45bcab;outline-offset:4px}
 #station-controls:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px}
 #station-now{font-size:12px;font-weight:600}
 #doors{font:inherit;min-height:33px;flex-shrink:0;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:7px;padding:5px 8px;cursor:pointer}
 #doors:disabled{opacity:.46;cursor:default}
-html[data-edition="dublin-bay"] #cap,html[data-edition="dublin-bay"] #projection,html[data-edition="dublin-bay"] #sky-view{display:none}
 html[data-edition="dublin-bay"] #views{
-  top:calc(env(safe-area-inset-top,0px) + 14px);display:flex;gap:4px;padding:3px;border-radius:11px;border:1px solid var(--line);background:var(--glass);
+  top:calc(env(safe-area-inset-top,0px) + 14px);gap:4px;padding:3px;border-radius:11px;border:1px solid var(--line);background:var(--glass);
 }
+html[data-edition="dublin-bay"] #views:not([hidden]){display:flex}
 html[data-edition="dublin-bay"] #views button{width:39px;height:34px;padding:5px;align-items:center;justify-content:center;background:transparent;border:0}
-html[data-edition="dublin-bay"] #views button:not([hidden]):not(#projection):not(#sky-view){display:flex}
+html[data-edition="dublin-bay"] #views button:not([hidden]){display:flex}
 html[data-edition="dublin-bay"] #views button[aria-pressed="true"]{background:var(--accent);color:#071e24}
 #views svg,#dart-sound svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 html[data-edition="dublin-bay"] #drive{width:min(244px,calc(100vw - 28px));padding:9px 10px;font-size:12px}
 #dart-control-title{font-size:12px;font-weight:700;margin:0 0 8px}
 #foam-percent{font-variant-numeric:tabular-nums;font-weight:600}
 html[data-edition="dublin-bay"] #drive .drive-buttons button,html[data-edition="dublin-bay"] #doors{min-height:30px;padding:4px 6px}
-html[data-edition="dublin-bay"] #drive #keys{display:none}
 html[data-cab-view] #drive{display:none}
-html[data-cab-view] #cap span{visibility:hidden}
 #dart-sound{position:fixed;bottom:65px;right:14px;width:36px;height:36px;padding:7px;border:1px solid var(--line);border-radius:9px;background:var(--glass);color:var(--ink);cursor:pointer}
 #dart-sound[aria-pressed="false"] .sound-wave,#dart-sound[aria-pressed="true"] .sound-cross{display:none}
 #cab-hint,#pa-status{position:fixed;left:14px;max-width:min(350px,calc(100vw - 28px));box-sizing:border-box;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--glass);font-size:12px;pointer-events:none}
@@ -127,7 +127,7 @@ html[data-cab-view] #cap span{visibility:hidden}
 #seagull-totals div{display:flex;justify-content:space-between;align-items:center;gap:10px;line-height:16px}
 #seagull-totals output{font-weight:700;font-variant-numeric:tabular-nums}
 #seagull-controls{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(354px,calc(100vw - 28px));box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--glass);backdrop-filter:blur(12px);font-size:13px}
-.gull-score,.gull-inputs,.gull-steer{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.gull-score,.gull-actions,.gull-inputs,.gull-steer{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .gull-score output{font-weight:700}
 #seagull-controls button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:7px;padding:6px 9px;cursor:pointer;touch-action:none}
 #seagull-controls .gull-inputs button{min-width:36px;min-height:37px;font-weight:700}
@@ -140,7 +140,6 @@ html[data-cab-view] #cap span{visibility:hidden}
 #seagull-controls small{display:block;margin-top:7px;font-size:11px;line-height:1.4}
 @media(max-width:360px){.gull-inputs{flex-wrap:wrap}.gull-steer{flex:1 0 100%}.gull-steer button{flex:1}}
 @media(max-width:580px){
-  #route-guide{width:auto;max-width:42vw;z-index:2}
   html[data-edition="dublin-bay"] #views{max-width:calc(100vw - 28px)}
   #dart-sound{top:115px;bottom:auto}
 }
@@ -149,33 +148,30 @@ html[data-cab-view] #cap span{visibility:hidden}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="cap"><b id="route-title">Howth to Greystones</b><span>Drag to orbit · scroll or pinch to zoom</span></div>
-<section id="views" aria-label="Scene views">
-  <button type="button" id="island-view" aria-pressed="true" aria-label="Island view" title="Island view" hidden>
+<header id="dublin-overview" hidden>
+  <h1>Dublin</h1>
+  <p><time id="dublin-time"></time><span aria-hidden="true">·</span><output id="dublin-temperature" aria-live="off" title="Live temperature unavailable">— °C</output></p>
+</header>
+<button type="button" id="start-driving" hidden>Drive de train</button>
+<section id="views" aria-label="Scene views" hidden>
+  <button type="button" id="island-view" aria-label="Island view" title="Island view" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14c2.6-1.1 3.7-2.2 5.4-4.5.9-1.2 2-1.2 2.9 0l1.3 1.6 2.9-4c.9-1.2 2-1.2 2.9.1l2.7 4.2 1.9 1.2c-2.2 1.7-6 2.7-10 2.7-4.1 0-7.5-.4-10-1.3Z" fill="currentColor" stroke-width="1"/><path d="M3 18c2 .7 4.7 1 7.2 1m3.4-.1c2.7-.2 5.3-.8 7.4-1.8"/></svg>
   </button>
-  <button type="button" id="projection" aria-pressed="false">Perspective</button>
-  <button type="button" id="sky-view" aria-pressed="false">Sky view</button>
-  <button type="button" id="street-view" aria-pressed="false">Cab view</button>
+  <button type="button" id="street-view" aria-pressed="false" aria-label="Cab view" title="Cab view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="3.1" width="12.8" height="15.6" rx="3"/><path d="M6 12.7h12M9 18.6l-2.5 2.5m8.5-2.5 2.5 2.5M12 4v8.2m-3.6 3.5h.1m7.1 0h.1"/></svg></button>
   <button type="button" id="seagull-mode" aria-pressed="false" aria-label="Seagull mode" title="Seagull mode" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.3 9.1c3.5-.7 6.8.6 9.7 3.3 2.9-2.7 6.2-4 9.7-3.3M5 12c2.9 0 5.5 1.6 7 3.7 1.5-2.1 4.1-3.7 7-3.7"/></svg>
   </button>
 </section>
-<details id="route-guide" hidden>
-  <summary>Route and stations</summary>
-  <ol id="route-stops"></ol>
-</details>
-<section id="drive" aria-label="DART control">
+<section id="drive" aria-label="DART control" hidden>
   <h2 id="dart-control-title" hidden>DART control</h2>
   <div class="speed-row"><output id="train-speed" aria-label="Train speed">0</output><span>km/h</span><span id="train-state">Loading DART…</span></div>
   <label for="power">Power<input id="power" type="range" min="0" max="100" value="0"></label>
-  <div class="drive-buttons"><button id="brake" type="button">Brake</button><button id="reverse" type="button">Forward</button><button id="follow" type="button" aria-pressed="false">Follow train</button></div>
+  <div class="drive-buttons"><button id="brake" type="button">Brake</button><button id="reverse" type="button">Forward</button></div>
   <div id="station-controls" hidden>
     <output id="station-now" aria-live="polite"></output>
     <button id="doors" type="button" aria-pressed="false" disabled>Open doors</button>
   </div>
-  <div id="keys">W / ↑ Power · Space Brake · R Reverse · C View</div>
-</section>
+  </section>
 <output id="cab-hint" role="status" hidden></output>
 <output id="pa-status" role="status" hidden></output>
 <button type="button" id="dart-sound" aria-label="Mute train sound" aria-pressed="true" hidden>
@@ -186,7 +182,10 @@ html[data-cab-view] #cap span{visibility:hidden}
   <div><span id="people-hit-label">People hit</span><output id="people-hit" aria-labelledby="people-hit-label" aria-live="off">0</output></div>
 </section>
 <section id="seagull-controls" aria-label="Flight controls" hidden>
-  <div class="gull-score"><output id="seagull-score">0 / 6 bullseyes</output><button type="button" id="seagull-reset">Reset</button></div>
+  <div class="gull-score">
+    <output id="seagull-score">0 / 6 bullseyes</output>
+    <div class="gull-actions"><button type="button" id="seagull-land">Land</button><button type="button" id="seagull-reset">Reset</button></div>
+  </div>
   <output id="seagull-status" aria-live="polite"></output>
   <div class="gull-inputs">
     <div class="gull-steer" aria-label="Steer seagull">
@@ -198,9 +197,9 @@ html[data-cab-view] #cap span{visibility:hidden}
     <button type="button" id="seagull-drop">Drop</button>
     <button type="button" id="seagull-steal" disabled>Steal chips</button>
   </div>
-  <small>WASD or arrows to fly · Shift to slow · Space to drop · E to steal locked chips · Esc to exit</small>
+  <small>WASD or arrows to fly or walk · Shift to slow · Space to drop · E to steal · L to land or take off · Esc to exit</small>
 </section>
-<details id="panel">
+<details id="panel" hidden>
   <summary>Weather</summary>
   <label for="lighting-mode">Lighting</label>
   <select id="lighting-mode"><option value="auto">Dublin time</option><option value="day" selected>Day preview</option><option value="night">Night preview</option></select>
@@ -7410,6 +7409,7 @@ function dublinBayGround(x,z,grain){
 
 function buildDublinBayRail(THREE,scene,terrain){
   let tunnel,city,harbour;
+  let splashSurfaces=[];
   const windowLights=buildDublinWindowLights(THREE);
   const quayLamps=[[-13.7,-1.10],[-7.2,-.99],[-13.9,1.16],[-3.6,1.61]]
     .map(([x,z])=>[x,terrain(x,z)+.57,z]);
@@ -7434,6 +7434,7 @@ function buildDublinBayRail(THREE,scene,terrain){
     return .17+.83*THREE.MathUtils.smoothstep(edge,tunnel.halfLength-.60,tunnel.halfLength+.10);
   }
   function decorate(line){
+    const first=scene.children.length;
     buildCoasterTunnel(THREE,scene,terrain,line,tunnel.middle,{halfLength:tunnel.halfLength,scale:.49});
     buildCoasterTown(THREE,scene,terrain,{name:'Dublin Bay neighbourhoods',rows:dublinTownRows,paths:[],windowLights});
     city=buildLiffeyCity(THREE,scene,terrain);
@@ -7506,9 +7507,11 @@ function buildDublinBayRail(THREE,scene,terrain){
       const p=line.at(d),v=line.tangent(d);
       box('Terminal buffer stop',metal,.14,.19,.39,p.x,p.y+.075,p.z,Math.atan2(-v.z,v.x));
     }
+    splashSurfaces=scene.children.slice(first);
   }
   return {points:dublinPoints,stations:dublinStops,waterCrossing:dublinLiffey,prepare,decorate,daylight,
     get pedestrians(){return city?.pedestrians??[];},
+    get splashSurfaces(){return splashSurfaces;},
     quayLamps,setNight:windowLights.setNight,
     update(t){city?.update(t);harbour?.update(t);},
     tunnelCamera:()=>false,setWall(){},rockGeometry:()=>[],get count(){return 1;}};
@@ -7576,6 +7579,7 @@ function buildHerringGull(THREE,parent){
     [-.522,.067,0,.006,.003],[-.500,.064,0,.023,.012],[-.447,.068,0,.035,.017],
     [-.397,.073,0,.041,.014],[-.375,.077,0,.022,.011]
   ],alongZ,chin,null,18);
+  const feet=[];
   for(const side of [-1,1]){
     egg(bird,skin,side*.107,.149,-.316,.025,.030,.030);
     egg(bird,iris,side*.124,.151,-.319,.017,.022,.021);
@@ -7583,8 +7587,11 @@ function buildHerringGull(THREE,parent){
     egg(bird,chalk,side*.141,.161,-.330,.0035,.0045,.004);
     egg(bird,spot,side*.030,.069,-.486,.006,.010,.018);
     egg(bird,slate,side*.034,.105,-.426,.0035,.0037,.012);
-    egg(bird,skin,side*.065,-.105,.168,.020,.022,.058).rotation.x=-.17;
-    egg(bird,skin,side*.066,-.091,.220,.027,.012,.035);
+    const foot=new THREE.Group();
+    foot.position.set(side*.065,-.105,.168);bird.add(foot);
+    egg(foot,skin,0,0,0,.020,.022,.058).rotation.x=-.17;
+    egg(foot,skin,side*.001,.014,.052,.027,.012,.035);
+    feet.push({foot,side});
   }
   function feather(holder,material,x,y,z,width,length,yaw,mirror=false){
     const quill=new THREE.Group();quill.position.set(x,y,z);quill.rotation.y=yaw;holder.add(quill);
@@ -7627,12 +7634,19 @@ function buildHerringGull(THREE,parent){
   }
   const carriedChip=egg(bird,ochre,0,.065,-.531,.025,.019,.103);
   carriedChip.rotation.y=.88;carriedChip.visible=false;
-  function flap(clock,climbing){
+  function flap(clock,climbing,perched,walking,walkPhase,walkDirection){
     const beat=Math.sin(clock*(climbing?18:12));
     for(const {root,wrist,side} of wings){
-      root.rotation.z=side*(.06+beat*(climbing?.39:.19));
-      wrist.rotation.z=side*(.034+Math.sin(clock*(climbing?18:12)-.61)*(climbing?.21:.11));
-      wrist.rotation.y=-side*(.02+beat*.04);
+      root.rotation.y=perched?-side*1.26:0;
+      root.rotation.z=perched?-side*.12:side*(.06+beat*(climbing?.39:.19));
+      wrist.rotation.z=perched?side*.21:side*(.034+Math.sin(clock*(climbing?18:12)-.61)*(climbing?.21:.11));
+      wrist.rotation.y=perched?-side*.48:-side*(.02+beat*.04);
+    }
+    for(const {foot,side} of feet){
+      const stride=walking?Math.sin(walkPhase)*side:0;
+      const lift=walking?Math.max(0,side*Math.cos(walkPhase)):0;
+      foot.position.y=-.105+lift*.065;
+      foot.position.z=.168-stride*.095*walkDirection;
     }
   }
   return {bird,carriedChip,flap};
@@ -7641,7 +7655,67 @@ function buildHerringGull(THREE,parent){
 </script>
 <script>
 /* Chase-camera flight and ballistics for the Dublin Bay edition. */
-function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
+function makeSeagullSurfaceCast(THREE,roots){
+  const cells=new Map(),cellSize=2;
+  const matrix=new THREE.Matrix4(),bounds=new THREE.Box3();
+  const key=(x,z)=>x+':'+z;
+  function add(mesh,transform){
+    const geometry=mesh.geometry;
+    if(!geometry.boundingBox)geometry.computeBoundingBox();
+    bounds.copy(geometry.boundingBox).applyMatrix4(transform);
+    if(bounds.isEmpty())return;
+    const surface={geometry,matrix:transform.clone(),bounds:bounds.clone()};
+    for(let x=Math.floor(bounds.min.x/cellSize);x<=Math.floor(bounds.max.x/cellSize);x++){
+      for(let z=Math.floor(bounds.min.z/cellSize);z<=Math.floor(bounds.max.z/cellSize);z++){
+        const id=key(x,z);
+        if(!cells.has(id))cells.set(id,[]);
+        cells.get(id).push(surface);
+      }
+    }
+  }
+  function visit(node){
+    if(!node.visible||node.userData.dynamic||node.name==='Liffey pedestrians')return;
+    if(node.isInstancedMesh){
+      for(let i=0;i<node.count;i++){
+        node.getMatrixAt(i,matrix);matrix.premultiply(node.matrixWorld);
+        add(node,matrix);
+      }
+    }else if(node.isMesh&&node.geometry.type!=='PlaneGeometry')add(node,node.matrixWorld);
+    for(const child of node.children)visit(child);
+  }
+  for(const root of roots){root.updateWorldMatrix(true,true);visit(root);}
+  const collisionMesh=new THREE.Mesh(undefined,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  const ray=new THREE.Raycaster(),direction=new THREE.Vector3(),normalMatrix=new THREE.Matrix3();
+  const seen=new Set(),intersections=[];
+  return (from,to,out)=>{
+    direction.subVectors(to,from);
+    const length=direction.length();
+    if(length<1e-6)return false;
+    ray.set(from,direction.multiplyScalar(1/length));ray.far=length;
+    let hit=false;
+    seen.clear();
+    for(let x=Math.floor(Math.min(from.x,to.x)/cellSize);x<=Math.floor(Math.max(from.x,to.x)/cellSize);x++){
+      for(let z=Math.floor(Math.min(from.z,to.z)/cellSize);z<=Math.floor(Math.max(from.z,to.z)/cellSize);z++){
+        for(const surface of cells.get(key(x,z))??[]){
+          if(seen.has(surface)||!ray.ray.intersectsBox(surface.bounds))continue;
+          seen.add(surface);
+          collisionMesh.geometry=surface.geometry;collisionMesh.matrixWorld.copy(surface.matrix);
+          intersections.length=0;collisionMesh.raycast(ray,intersections);
+          for(const contact of intersections){
+            if(contact.distance>ray.far)continue;
+            hit=true;ray.far=contact.distance;out.point.copy(contact.point);
+            out.normal.copy(contact.face.normal).applyNormalMatrix(normalMatrix.getNormalMatrix(surface.matrix));
+            if(out.normal.dot(direction)>0)out.normal.negate();
+            out.fraction=contact.distance/length;
+          }
+        }
+      }
+    }
+    return hit;
+  };
+}
+
+function buildSeagullMode(THREE,scene,ground,pedestrians,surfaceRoots,onMode){
   const button=document.getElementById('seagull-mode');
   const panel=document.getElementById('seagull-controls');
   const score=document.getElementById('seagull-score');
@@ -7651,12 +7725,17 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
   const message=document.getElementById('seagull-status');
   const stealButton=document.getElementById('seagull-steal');
   const dropButton=document.getElementById('seagull-drop');
-  const drive=document.getElementById('drive');
-  const guide=document.getElementById('route-guide');
+  const landButton=document.getElementById('seagull-land');
   const keys=new Set();
   const camera=new THREE.PerspectiveCamera(59,1,.04,450);
   const group=new THREE.Group();group.name='Seagull flight';group.visible=false;scene.add(group);
   const {bird,carriedChip,flap}=buildHerringGull(THREE,group);
+  let castSurface;
+  // Defer the index until flight is first used.
+  function traceSurface(from,to,out){
+    castSurface??=makeSeagullSurfaceCast(THREE,surfaceRoots);
+    return castSurface(from,to,out);
+  }
   function shape(parent,geometry,material,x,y,z,sx,sy,sz){
     const mesh=new THREE.Mesh(geometry,material);
     mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);parent.add(mesh);return mesh;
@@ -7690,39 +7769,62 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     opacity:.96,depthWrite:false});
   const lockRing=shape(group,new THREE.RingGeometry(.545,.602,48),groundLock,0,0,0,1,1,1);
   lockRing.rotation.x=-Math.PI/2;lockRing.visible=false;
-  const splatColour=new THREE.MeshBasicMaterial({color:0xb6a78a,side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false});
+  const splatColour=new THREE.MeshBasicMaterial({color:0xf4e7cf,side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false});
   const stain=new THREE.Shape();
   for(let i=0;i<60;i++){
-    const a=i*Math.PI/30,r=.047*(1+.20*Math.sin(a*5.0)+.16*Math.cos(a*9.0)+.08*Math.sin(a*13+2));
+    const a=i*Math.PI/30,r=.092*(1+.20*Math.sin(a*5.0)+.16*Math.cos(a*9.0)+.08*Math.sin(a*13+2));
     if(i===0)stain.moveTo(Math.cos(a)*r,Math.sin(a)*r);
     else stain.lineTo(Math.cos(a)*r,Math.sin(a)*r);
   }
   stain.closePath();
-  const splat=shape(group,new THREE.ShapeGeometry(stain),splatColour,0,0,0,1,1,1);
-  splat.name='Drop splash';splat.rotation.x=-Math.PI/2;splat.visible=false;splat.renderOrder=5;
-  const flecks=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),new THREE.MeshBasicMaterial({color:0xf5efe0}),11);
+  const satelliteStains=Array.from({length:5},(_,i)=>{
+    const a=i*2.39996,distance=.121+(i%3)*.020,r=.008+(i%3)*.004;
+    const dot=new THREE.Shape();
+    dot.absellipse(distance*Math.cos(a),distance*Math.sin(a),r,r*.64,0,Math.PI*2,false,a);
+    return dot;
+  });
+  const splat=shape(group,new THREE.ShapeGeometry([stain,...satelliteStains]),splatColour,0,0,0,1,1,1);
+  splat.name='Drop splash';splat.visible=false;splat.renderOrder=5;
+  const splashOutline=shape(splat,splat.geometry,splatColour.clone(),0,0,-.001,1.14,1.14,1);
+  splashOutline.material.color.setHex(0x675a49);splashOutline.renderOrder=4;
+  const flecks=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),new THREE.MeshBasicMaterial({color:0xf5efe0}),16);
   flecks.frustumCulled=false;flecks.count=0;group.add(flecks);
   const fleck=new THREE.Object3D();
-  const burst=Array.from({length:11},(_,i)=>({angle:i*2.39996,spread:.15+(i%5)*.084,lift:.38+(i%4)*.12,r:.005+(i%4)*.0016}));
+  const burst=Array.from({length:16},(_,i)=>({angle:i*2.39996,spread:.20+(i%5)*.16,lift:.96+(i%4)*.24,r:.009+(i%4)*.0023}));
   const walkerMarker=shape(group,new THREE.RingGeometry(.11,.142,32),
     new THREE.MeshBasicMaterial({color:0x80dbbd,side:THREE.DoubleSide,depthWrite:false}),0,0,0,1,1,1);
   walkerMarker.rotation.x=-Math.PI/2;walkerMarker.visible=false;
   const pellet=shape(group,new THREE.SphereGeometry(1,9,7),new THREE.MeshBasicMaterial({color:0xfdf3d7}),0,0,0,.013,.019,.013);
   pellet.visible=false;
   const shot={mesh:pellet,origin:new THREE.Vector3(),velocity:new THREE.Vector3(),age:0};
-  const impact={point:new THREE.Vector3(),age:Infinity,duration:1.55};
+  const up=new THREE.Vector3(0,1,0),decalFront=new THREE.Vector3(0,0,1);
+  const impact={age:Infinity,duration:2.4,size:1,walker:null,offset:new THREE.Vector3()};
+  const surface={point:new THREE.Vector3(),normal:new THREE.Vector3(),fraction:1};
+  const groundNormal=new THREE.Vector3();
+  const previousShot=new THREE.Vector3(),landingProbe=new THREE.Vector3();
+  const landingPoint=new THREE.Vector3(),landingStart=new THREE.Vector3();
+  const footProbe=new THREE.Vector3(),stepStart=new THREE.Vector3();
   const forward=new THREE.Vector3(),look=new THREE.Vector3(),position=new THREE.Vector3();
-  const sample=new THREE.Vector3(),eye=new THREE.Vector3();
+  const sample=new THREE.Vector3(),eye=new THREE.Vector3(),cameraFocus=new THREE.Vector3();
   const cruise=2.62;
   let active=false,yaw=0,pitch=0,bank=0,velocity=cruise,clock=0,hitCount=0,chips=0,launchDelay=0;
-  let locked=null,swoop=null,carryTime=0,outcomeUntil=0;
+  let locked=null,swoop=null,carryTime=0,outcomeUntil=0,perched=false,landingAge=-1,takingOff=false;
+  let walking=false,walkPhase=0;
   const peopleHit=new Set();
   const walkerPoint=new THREE.Vector3(),contactPoint=new THREE.Vector3();
   const handPosition=new THREE.Vector3(),swoopEnd=new THREE.Vector3();
   const gravity=10.5;
   const minSpeed=1.25;
-  function floor(x,z){
+  const footClearance=.010;
+  function groundHeight(x,z){
     let y=Math.max(0,ground(x,z));
+    for(const target of targetModels){
+      if(Math.hypot(x-target.x,z-target.z)<=radius)y=Math.max(y,target.y);
+    }
+    return y;
+  }
+  function floor(x,z){
+    let y=groundHeight(x,z);
     for(const row of dublinTownRows){
       const dx=x-row.x,dz=z-row.z;
       if(Math.abs(dx)>9||Math.abs(dz)>3)continue;
@@ -7736,9 +7838,6 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     if(Math.hypot(x-poolbegSite.x-.19,z-poolbegSite.z)<.46)y=Math.max(y,ground(x,z)+2.57);
     for(const lot of harbourLandmarks){
       if(Math.abs(x-lot.x)<lot.width*.5&&Math.abs(z-lot.z)<lot.depth*.5)y=Math.max(y,lot.grade+lot.roof);
-    }
-    for(const target of targetModels){
-      if(Math.hypot(x-target.x,z-target.z)<=radius)y=Math.max(y,target.y);
     }
     return y;
   }
@@ -7764,19 +7863,27 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     lockRing.visible=false;walkerMarker.visible=false;
     carriedChip.visible=false;carryTime=0;swoop=null;
     showScore();
-    showMessage('Fly towards a bullseye or a pedestrian to lock on.');
+    showMessage(perched?'Parked · WASD to walk · L to take off':'Fly towards a bullseye or a pedestrian to lock on.');
   }
   function follow(dt){
     forward.set(Math.sin(yaw),0,-Math.cos(yaw));
-    eye.copy(position).addScaledVector(forward,-.98);
-    eye.y=Math.max(position.y+.49,floor(eye.x,eye.z)+.165);
+    if(perched){
+      cameraFocus.copy(position);cameraFocus.y+=.022;
+      eye.copy(position).addScaledVector(forward,-.59);
+      eye.y=Math.max(position.y+.58,floor(eye.x,eye.z)+.165);
+      if(traceSurface(cameraFocus,eye,surface))eye.lerpVectors(cameraFocus,surface.point,.82);
+      look.copy(cameraFocus).addScaledVector(forward,.17);
+    }else{
+      eye.copy(position).addScaledVector(forward,-.98);
+      eye.y=Math.max(position.y+.49,floor(eye.x,eye.z)+.165);
+      look.copy(position).addScaledVector(forward,.76);
+      look.y-=.54;
+    }
     camera.position.lerp(eye,dt===0?1:1-Math.exp(-dt*13));
-    look.copy(position).addScaledVector(forward,.76);
-    look.y-=.54;
     camera.lookAt(look);
   }
   function toggle(){
-    active=!active;keys.clear();group.visible=active;totals.hidden=panel.hidden=!active;drive.hidden=active;guide.hidden=active;
+    active=!active;keys.clear();group.visible=active;totals.hidden=panel.hidden=!active;
     button.title=active?'Exit Seagull mode':'Seagull mode';
     button.setAttribute('aria-label',button.title);
     button.setAttribute('aria-pressed',String(active));
@@ -7785,7 +7892,47 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     if(!active)return;
     position.set(-10.91,2.44,3.59);bird.position.copy(position);
     yaw=-Math.PI/2;pitch=bank=0;clock=0;launchDelay=.95;velocity=cruise;
+    perched=takingOff=walking=false;landingAge=-1;walkPhase=0;
     bird.rotation.set(0,0,0);reset();follow(0);update(.001);
+  }
+  function findFooting(from,reach){
+    landingProbe.copy(from);landingProbe.y-=reach;
+    const terrain=ground(from.x,from.z);
+    if(!traceSurface(from,landingProbe,surface)||surface.point.y<terrain){
+      surface.point.set(from.x,terrain,from.z);
+      surface.normal.copy(sampleGroundNormal(from.x,from.z,ground));
+    }
+    const below=from.y-surface.point.y;
+    return surface.point.y>.07&&below>=0&&below<=reach&&surface.normal.y>=.73;
+  }
+  function walk(dt,direction){
+    const distance=dt*direction*.22;
+    footProbe.set(position.x+Math.sin(yaw)*distance,position.y+.052,position.z-Math.cos(yaw)*distance);
+    if(!findFooting(footProbe,.104))return false;
+    const height=surface.point.y+footClearance;
+    stepStart.copy(position);stepStart.y+=.018;
+    footProbe.y=height+.018;
+    if(traceSurface(stepStart,footProbe,surface)&&surface.normal.y<.62)return false;
+    position.set(footProbe.x,height,footProbe.z);
+    walkPhase+=dt*13;
+    return true;
+  }
+  function landOrTakeOff(){
+    if(!active||swoop||landingAge>=0)return;
+    landingStart.copy(position);
+    landingPoint.copy(position);
+    takingOff=perched;
+    if(takingOff){
+      landingPoint.y=Math.max(position.y+.32,floor(position.x,position.z)+.25);
+    }else{
+      if(!findFooting(position,2.8)){
+        outcome('Fly lower over a roof or street to land.');
+        return;
+      }
+      landingPoint.y=surface.point.y+footClearance;
+    }
+    perched=false;landingAge=0;locked=null;
+    outcome(takingOff?'Taking off…':'Landing…',.65);
   }
   function arc(origin,vel,age,out){
     out.copy(origin).addScaledVector(vel,age);out.y-=gravity*.5*age*age;
@@ -7795,11 +7942,11 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     throwOrigin.copy(position);throwOrigin.y-=.014;
     throwVelocity.copy(forward).multiplyScalar(.70*velocity);throwVelocity.y=-.30;
   }
-  function crossGround(origin,vel,low,high){
+  function crossGround(origin,vel,low,high,heightAt=floor){
     for(let i=0;i<9;i++){
       const mid=(low+high)/2;
       arc(origin,vel,mid,landing);
-      if(landing.y>floor(landing.x,landing.z))low=mid;
+      if(landing.y>heightAt(landing.x,landing.z))low=mid;
       else high=mid;
     }
     arc(origin,vel,high,landing);
@@ -7864,7 +8011,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     return hasAim;
   }
   function drop(){
-    if(!active||shot.mesh.visible||swoop)return;
+    if(!active||shot.mesh.visible||swoop||perched||landingAge>=0)return;
     planDrop();
     shot.origin.copy(throwOrigin);shot.velocity.copy(locked?.velocity??throwVelocity);
     shot.age=0;shot.mesh.position.copy(shot.origin);shot.mesh.visible=true;
@@ -7874,31 +8021,45 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     impact.age+=dt;
     splat.visible=impact.age<impact.duration;
     if(!splat.visible){flecks.count=0;return;}
-    splat.scale.setScalar(THREE.MathUtils.lerp(.40,1,Math.min(1,impact.age/.11)));
-    splatColour.opacity=.95*Math.min(1,(impact.duration-impact.age)/.28);
-    flecks.count=impact.age<.27?burst.length:0;
+    if(impact.walker)impact.walker.dropPoint(splat.position).add(impact.offset);
+    splat.scale.setScalar(impact.size*THREE.MathUtils.lerp(.46,1,Math.min(1,impact.age/.14)));
+    splatColour.opacity=.95*Math.min(1,(impact.duration-impact.age)/.55);
+    splashOutline.material.opacity=splatColour.opacity*.76;
+    flecks.count=impact.age<.38?burst.length:0;
     for(let i=0;i<flecks.count;i++){
       const {angle,spread,lift,r}=burst[i],t=impact.age;
-      fleck.position.set(impact.point.x+Math.cos(angle)*spread*t,impact.point.y+Math.max(.002,lift*t-2.5*t*t),
-        impact.point.z+Math.sin(angle)*spread*t);
-      fleck.scale.setScalar(r*Math.max(.05,1-t/.29));
+      fleck.position.set(Math.cos(angle)*spread*t,Math.sin(angle)*spread*t,Math.max(.002,lift*t-2.7*t*t))
+        .multiplyScalar(impact.size).applyQuaternion(splat.quaternion).add(splat.position);
+      fleck.scale.setScalar(r*impact.size*Math.max(.1,1-t/.41));
       fleck.updateMatrix();flecks.setMatrixAt(i,fleck.matrix);
     }
     if(flecks.count)flecks.instanceMatrix.needsUpdate=true;
   }
-  function showImpact(point,duration){
+  function sampleGroundNormal(x,z,heightAt){
+    const h=.045;
+    return groundNormal.set(heightAt(x-h,z)-heightAt(x+h,z),2*h,heightAt(x,z-h)-heightAt(x,z+h)).normalize();
+  }
+  function showImpact(point,normal,duration=2.4,size=1,walker=null){
     shot.mesh.visible=false;
-    impact.age=0;impact.point.copy(point);impact.duration=duration;
-    splat.position.copy(point);splat.position.y+=.008;
+    impact.age=0;impact.duration=duration;impact.size=size;impact.walker=walker;
+    splat.position.copy(point).addScaledVector(normal,.011);
+    if(walker)impact.offset.copy(splat.position).sub(walker.dropPoint(walkerPoint));
+    splat.quaternion.setFromUnitVectors(decalFront,normal);
   }
   function updateShot(dt){
     if(!shot.mesh.visible)return;
-    const fromX=shot.mesh.position.x,fromZ=shot.mesh.position.z;
+    previousShot.copy(shot.mesh.position);
+    const fromX=previousShot.x,fromZ=previousShot.z;
     const next=shot.age+dt;
     arc(shot.origin,shot.velocity,next,shot.mesh.position);
     const toX=shot.mesh.position.x,toZ=shot.mesh.position.z;
-    const grounded=shot.mesh.position.y<=floor(shot.mesh.position.x,shot.mesh.position.z);
-    let firstHit=grounded?crossGround(shot.origin,shot.velocity,shot.age,next):next;
+    const grounded=shot.mesh.position.y<=groundHeight(toX,toZ);
+    let firstHit=grounded?crossGround(shot.origin,shot.velocity,shot.age,next,groundHeight):next;
+    const hitSolid=traceSurface(previousShot,shot.mesh.position,surface)&&shot.age+dt*surface.fraction<=firstHit;
+    if(hitSolid){
+      firstHit=shot.age+dt*surface.fraction;
+      landing.copy(surface.point);
+    }
     let person=null;
     for(const walker of pedestrians){
       const head=walker.dropPoint(walkerPoint),down=shot.origin.y-head.y;
@@ -7914,20 +8075,21 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     if(person){
       const alreadyHit=peopleHit.has(person);
       peopleHit.add(person);person.react();showScore();
-      showImpact(contactPoint,.39);
+      showImpact(contactPoint,up,.75,.47,person);
       outcome(alreadyHit?'That pedestrian was already counted.':'Pedestrian hit!');
       return;
     }
-    if(!grounded){shot.age=next;return;}
-    showImpact(landing,1.55);
+    if(!grounded&&!hitSolid){shot.age=next;return;}
     const target=targetModels.find(t=>Math.hypot(landing.x-t.x,landing.z-t.z)<=radius&&Math.abs(landing.y-t.y)<.18);
-    if(!target){outcome('Miss. Line up another drop.');return;}
+    const normal=hitSolid?surface.normal:target?up:sampleGroundNormal(landing.x,landing.z,groundHeight);
+    showImpact(landing,normal);
+    if(!target){outcome('Splash!');return;}
     if(target.hit){outcome(target.name+' already hit.');return;}
     target.hit=true;target.disc.material=hitMaterial;hitCount++;showScore();
     outcome(hitCount===targets.length?'All targets hit. Cruise or look for chips.':target.name+' hit!');
   }
   function steal(){
-    if(!active||swoop||shot.mesh.visible)return;
+    if(!active||swoop||shot.mesh.visible||perched||landingAge>=0)return;
     planDrop();
     if(!locked?.canSteal)return;
     const walker=locked.walker,hand=walker.location(handPosition);
@@ -7971,7 +8133,22 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     const turn=Number(key('KeyD','ArrowRight'))-Number(key('KeyA','ArrowLeft'));
     const climb=Number(key('KeyW','ArrowUp'))-Number(key('KeyS','ArrowDown'));
     const brake=key('ShiftLeft','ShiftRight');
-    if(swoop)updateSwoop(dt);
+    walking=false;
+    if(landingAge>=0){
+      landingAge+=dt;
+      const t=THREE.MathUtils.smoothstep(landingAge,0,.56);
+      position.copy(landingStart).lerp(landingPoint,t);
+      pitch=(takingOff?.42:-.29)*Math.sin(t*Math.PI);
+      bank=0;velocity=0;
+      if(landingAge>=.56){
+        perched=!takingOff;landingAge=-1;
+        if(!perched){velocity=minSpeed;launchDelay=0;}
+      }
+    }else if(perched){
+      yaw+=turn*1.8*dt;
+      pitch=bank=0;
+      walking=climb!==0&&dt>0&&walk(dt,climb);
+    }else if(swoop)updateSwoop(dt);
     else {
       yaw+=turn*1.37*dt;
       pitch=THREE.MathUtils.lerp(pitch,climb*.57,1-Math.exp(-dt*4.8));
@@ -7994,11 +8171,15 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
       position.y=THREE.MathUtils.clamp(position.y,Math.max(floor(position.x,position.z),ahead)+.23,14.5);
     }
     bird.position.copy(position);bird.rotation.set(pitch*.76,-yaw,bank,'YXZ');
-    flap(clock,climb>0);
-    updateShot(dt);
+    if(walking)bird.position.y+=.002*(1-Math.cos(walkPhase*2));
+    flap(clock,climb>0||landingAge>=0&&takingOff,perched,walking,walkPhase,climb);
+    const steps=Math.max(1,Math.ceil(dt/.035));
+    for(let step=0;step<steps&&shot.mesh.visible;step++)updateShot(dt/steps);
     updateSplash(dt);
     follow(dt);
-    aim.visible=planDrop()&&!locked&&!swoop&&!shot.mesh.visible;
+    const canAim=!perched&&landingAge<0&&!swoop;
+    if(!canAim)locked=null;
+    aim.visible=canAim&&planDrop()&&!locked&&!shot.mesh.visible;
     if(aim.visible)aim.position.set(predicted.x,predicted.y+.026,predicted.z);
     lockRing.visible=Boolean(locked?.target&&!shot.mesh.visible);
     if(lockRing.visible)lockRing.position.set(locked.target.x,locked.target.y+.028,locked.target.z);
@@ -8008,8 +8189,9 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
       walkerMarker.position.set(head.x,head.y-.109,head.z);
       walkerMarker.material.color.setHex(locked.canSteal?0x80dbbd:0xb5ed90);
     }
-    if(clock>=outcomeUntil&&!swoop){
-      if(locked?.target&&!shot.mesh.visible)showMessage('Locked on '+locked.target.name+' · Space to drop');
+    if(clock>=outcomeUntil&&!swoop&&landingAge<0){
+      if(perched)showMessage(walking?'Walking · L to take off':'Parked · WASD to walk · L to take off');
+      else if(locked?.target&&!shot.mesh.visible)showMessage('Locked on '+locked.target.name+' · Space to drop');
       else if(locked?.canSteal)showMessage('Pedestrian locked · Space to drop or E to steal');
       else if(locked?.walker)showMessage('Pedestrian locked · Space to drop');
       else showMessage('Fly towards a bullseye or a pedestrian to lock on.');
@@ -8017,7 +8199,10 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     panel.toggleAttribute('data-drop-lock',lockRing.visible||walkerMarker.visible);
     panel.toggleAttribute('data-chip-lock',Boolean(locked?.canSteal));
     stealButton.disabled=!locked?.canSteal;
-    dropButton.disabled=shot.mesh.visible||Boolean(swoop);
+    dropButton.disabled=!canAim||shot.mesh.visible;
+    landButton.disabled=landingAge>=0||Boolean(swoop);
+    const landLabel=perched?'Take off':'Land';
+    if(landButton.textContent!==landLabel)landButton.textContent=landLabel;
   }
 
   const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
@@ -8027,10 +8212,11 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     if(code==='KeyG'||(active&&code==='Escape')){
       event.preventDefault();
       if(!event.repeat)toggle();
-    }else if(active&&(movement.has(code)||code==='Space'||code==='KeyE')){
+    }else if(active&&(movement.has(code)||code==='Space'||code==='KeyE'||code==='KeyL')){
       event.preventDefault();
       if(code==='Space'){if(!event.repeat)drop();}
       else if(code==='KeyE'){if(!event.repeat)steal();}
+      else if(code==='KeyL'){if(!event.repeat)landOrTakeOff();}
       else keys.add(code);
     }
   });
@@ -8045,6 +8231,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
   }
   dropButton.addEventListener('click',drop);
   stealButton.addEventListener('click',steal);
+  landButton.addEventListener('click',landOrTakeOff);
   document.getElementById('seagull-reset').addEventListener('click',reset);
   button.addEventListener('click',toggle);
   button.hidden=false;
@@ -8052,6 +8239,7 @@ function buildSeagullMode(THREE,scene,ground,pedestrians,onMode){
     snapshot:()=>({active,hitCount,chips,peopleHit:peopleHit.size,targetCount:targets.length,
       speed:velocity,stealReady:Boolean(locked?.canSteal),
       lock:locked?.target?.name??(locked?.canSteal?'chips':locked?.walker?'pedestrian':null),dropInFlight:shot.mesh.visible,splash:splat.visible,
+      perched,walking,
       position:position.toArray(),aim:predicted.toArray(),visible:aim.visible})};
 }
 
@@ -8705,7 +8893,6 @@ function addRailway(THREE, scene, setup) {
   const reverse=document.getElementById('reverse');
   const doors=openRoute?document.getElementById('doors'):null;
   const stationNow=openRoute?document.getElementById('station-now'):null;
-  const stationList=openRoute?[...document.querySelectorAll('#route-stops li')]:[];
   const headlight=new THREE.SpotLight(0xffefd2,0,12,Math.PI/7,.56,1.45);
   headlight.visible=false;
   headlight.name='Leading cab headlight';
@@ -8862,7 +9049,6 @@ function addRailway(THREE, scene, setup) {
     const stop=atStation(),centre=distance-formationHalf;
     const next=direction===1?stops.find(item=>item.distance>centre+stoppingMargin):
       stops.findLast(item=>item.distance<centre-stoppingMargin);
-    const current=stop??next;
     const metres=next?Math.round(Math.abs(centre-next.distance)/worldUnitsPerMetre):0;
     const label=stop?(speed>.03?'Platform · ':'Stopped at ')+stop.name:
       next?next.name+' · '+metres+' m':'End of line';
@@ -8870,17 +9056,18 @@ function addRailway(THREE, scene, setup) {
     doors.disabled=speed>.03||(!stop&&!doorTarget)||doorMeshes.length===0;
     doors.textContent=doorTarget?'Close doors':'Open doors';
     doors.setAttribute('aria-pressed',String(Boolean(doorTarget)));
-    stationList.forEach((item,index)=>item.classList.toggle('current',stops[index]===current));
   }
   const view=document.getElementById('follow');
   function setFollow(active) {
     follow=active;
-    view.textContent=follow?'Island view':'Follow train';
-    view.setAttribute('aria-pressed',String(follow));
+    if(view){
+      view.textContent=follow?'Island view':'Follow train';
+      view.setAttribute('aria-pressed',String(follow));
+    }
     setup.cameraMode(follow);
   }
   function toggleView(){setFollow(!follow);}
-  view.addEventListener('click',toggleView);
+  view?.addEventListener('click',toggleView);
   window.addEventListener('keydown',event=>{
     if(event.metaKey||event.ctrlKey||event.altKey||setup.inputBlocked?.()) return;
     if(event.target.closest?.('input,select')&&event.code.startsWith('Arrow')) return;
@@ -8896,7 +9083,10 @@ function addRailway(THREE, scene, setup) {
     keys.delete(event.code);
     if(['Space','ArrowDown','KeyS'].includes(event.code)&&!['Space','ArrowDown','KeyS'].some(key=>keys.has(key))) setBrake(false);
   });
-  window.addEventListener('blur',()=>{keys.clear();setBrake(false);throttle=0;serviceBrake=0;throttleInput.value=0;});
+  function releaseControls(){
+    keys.clear();setBrake(false);throttle=0;serviceBrake=0;throttleInput.value=0;
+  }
+  window.addEventListener('blur',releaseControls);
   const finalOffset=()=>setup.coaster?coasterSpacing(distance):offsets[offsets.length-1];
   const noseOffset=shortTrain?10.25*vehicleUnitsPerMetre:1.9;
   function noseDistance(){return distance+(direction===1?noseOffset:-finalOffset()-noseOffset);}
@@ -8912,6 +9102,7 @@ function addRailway(THREE, scene, setup) {
     commandDoors,
     reverseTrain,
     setFollow,
+    releaseControls,
     setController(value){
       if(!ready||!openRoute)return;
       const level=THREE.MathUtils.clamp(value,-1,1);
@@ -8985,7 +9176,7 @@ function addRailway(THREE, scene, setup) {
 </script>
 <script>
 /* Weather providers return the same units as the public apply() interface. */
-function createIslandWeather(THREE,scene,skylight,sun,waves,{adjustFoam=true}={}) {
+function createIslandWeather(THREE,scene,skylight,sun,waves,{adjustFoam=true,trackTemperature=false}={}) {
   const presets={
     clear:{cloudCover:.12,windKmh:14,windFromDeg:20,rainMmPerHour:0},
     overcast:{cloudCover:.91,windKmh:24,windFromDeg:260,rainMmPerHour:0},
@@ -9006,6 +9197,7 @@ function createIslandWeather(THREE,scene,skylight,sun,waves,{adjustFoam=true}={}
   rain.renderOrder=3;
   scene.add(rain);
   let rainCount=0,windX=0,windZ=0,provider,revision=0,current,live=false,nextUpdate=0,pending=false;
+  let dublinCelsius=null,temperatureReceived=0;
   function seed(i) {
     positions[i*6]=(Math.random()-.5)*54;
     positions[i*6+1]=Math.random()*16+1;
@@ -9059,20 +9251,25 @@ function createIslandWeather(THREE,scene,skylight,sun,waves,{adjustFoam=true}={}
     if(select.value==='dublin')select.value='clear';
     apply({...current,windKmh:Number(speedInput.value),windFromDeg:Number(bearingInput.value)},'Manual wind');
   });
+  select.value='clear';
   apply(presets.clear,'Local preset');
   async function readDublin(){
     if(pending)return;
     pending=true;
-    const request=++revision;
+    const request=live?++revision:revision;
     nextUpdate=Date.now()+15*60*1000;
-    status.textContent='Fetching Dublin weather…';
+    if(live)status.textContent='Fetching Dublin weather…';
     try{
       const query=new URLSearchParams({latitude:'53.3498',longitude:'-6.2603',
-        current:'cloud_cover,wind_speed_10m,wind_direction_10m,rain,showers,is_day',
-        wind_speed_unit:'kmh',timezone:'Europe/Dublin'});
+        current:'cloud_cover,wind_speed_10m,wind_direction_10m,rain,showers,is_day,temperature_2m',
+        temperature_unit:'celsius',wind_speed_unit:'kmh',timezone:'Europe/Dublin'});
       const response=await fetch('https://api.open-meteo.com/v1/forecast?'+query,{signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw new Error('Weather request failed');
       const {current:local}=await response.json();
+      if(Number.isFinite(local.temperature_2m)){
+        dublinCelsius=local.temperature_2m;
+        temperatureReceived=Date.now();
+      }
       const interval=Number(local.interval);
       const converted={cloudCover:local.cloud_cover/100,windKmh:local.wind_speed_10m,
         windFromDeg:local.wind_direction_10m,rainMmPerHour:(local.rain+local.showers)*(interval>0?3600/interval:1)};
@@ -9080,14 +9277,13 @@ function createIslandWeather(THREE,scene,skylight,sun,waves,{adjustFoam=true}={}
       apply(converted,`Dublin · ${local.time.split('T').pop()} local · Open-Meteo`);
 
     }catch{
-      if(request===revision&&live){
-        status.textContent='Dublin feed unavailable · keeping last weather';
-        nextUpdate=Date.now()+2*60*1000;
-      }
+      if(request===revision&&live)status.textContent='Dublin feed unavailable · keeping last weather';
+      nextUpdate=Date.now()+2*60*1000;
     }finally{pending=false;}
   }
   return {
     get live(){return live;},
+    get dublinTemperature(){return Date.now()-temperatureReceived<45*60*1000?dublinCelsius:null;},
     enableDublin(){select.value='dublin';usePreset({target:select});},
     apply,
     focus(point){
@@ -9113,7 +9309,7 @@ function createIslandWeather(THREE,scene,skylight,sun,waves,{adjustFoam=true}={}
       }
     },
     update(dt) {
-      if(live&&document.visibilityState!=='hidden'&&Date.now()>=nextUpdate)void readDublin();
+      if((live||trackTemperature)&&document.visibilityState!=='hidden'&&Date.now()>=nextUpdate)void readDublin();
       if(!rainCount||!dt) return;
       for(let i=0;i<rainCount;i++) {
         const j=i*6, fall=6.8+(i%9)*.27;
@@ -9441,7 +9637,7 @@ var perspectiveCamera=new THREE.PerspectiveCamera(42,1,.04,700), isometric=false
 var skyCamera=new THREE.PerspectiveCamera(55,1,.04,700);
 var skyActive=false,skyYaw=0,skyPitch=0,skyAim=new THREE.Vector3();
 var skyButton=document.getElementById('sky-view');
-skyButton.onclick=function(){
+if(skyButton)skyButton.onclick=function(){
   skyActive=!skyActive;
   if(skyActive){
     skyYaw=Math.atan2(U.uMoon.value.x,U.uMoon.value.z);
@@ -9454,9 +9650,11 @@ skyButton.onclick=function(){
 var cabCamera=new THREE.PerspectiveCamera(61,1,.025,850);
 var seagullMode=null;
 var dartCab=null,dartAudio=null;
+let followingTrain=false,dublinReady=false,followTransition=null;
 function overviewZoom(){return dublinEdition?(window.innerWidth<580?38:27.5):
   coasterEdition?(window.innerWidth<580?39:31):(window.innerWidth<580?38:30)/islandScale;}
 const overviewAz=dublinEdition?1.12:Math.PI/4,overviewEl=dublinEdition?.80:.615;
+const followAz=dublinEdition?1.94:.58,followEl=dublinEdition?.50:.37;
 var az=overviewAz, el=overviewEl, zoom=overviewZoom(), target=new THREE.Vector3(0,coasterEdition||dublinEdition?-.40:-2.5,0);
 
 /* ---------- uniforms ---------- */
@@ -9473,7 +9671,8 @@ function placeCam(){var d=140;camera.position.set(Math.sin(az)*Math.cos(el)*d,Ma
     .multiplyScalar(zoom/Math.tan(THREE.MathUtils.degToRad(perspectiveCamera.fov/2))).add(target);
   perspectiveCamera.lookAt(target);
   U.uView.value.copy(camera.position).sub(target).normalize();}
-document.getElementById('projection').onclick=function(){
+const projectionButton=document.getElementById('projection');
+if(projectionButton)projectionButton.onclick=function(){
   isometric=!isometric;
   this.textContent=isometric?'Isometric':'Perspective';
   this.setAttribute('aria-pressed',String(isometric));
@@ -10100,16 +10299,9 @@ canvas.addEventListener('wheel',function(e){e.preventDefault();if(dartCab?.activ
 renderer.debug.onShaderError=function(gl,prog,vsh,fsh){var el2=document.getElementById('err');el2.style.display='block';el2.textContent='Shader error – see console';console.error(gl.getProgramInfoLog(prog),gl.getShaderInfoLog(vsh),gl.getShaderInfoLog(fsh));};
 if(dublinEdition){
   document.getElementById('station-controls').hidden=false;
-  document.getElementById('route-guide').hidden=false;
-  document.getElementById('keys').textContent='W / ↑ Power · Space Brake · R Reverse · D Doors · C View';
   const soundButton=document.getElementById('dart-sound');
-  soundButton.hidden=false;
   dartAudio=createDartAudio(soundButton,document.getElementById('pa-status'));
   dartCab=createDartCab(THREE,canvas,cabCamera,dartAudio);
-  const guide=document.getElementById('route-stops');
-  for(const stop of dublinStops){
-    const item=document.createElement('li');item.textContent=stop.name;guide.append(item);
-  }
 }
 var coast=dublinEdition?buildDublinBayRail(THREE,scene,H):
   coasterEdition?buildIslandCoaster(THREE,scene,H):buildIslandRail(THREE,scene,H);
@@ -10117,24 +10309,40 @@ var sand=addIslandSand(THREE,scene,terrain.material,U,H,sandCoverage,coasterEdit
 var railway=addRailway(THREE,scene,{
   coaster:coasterEdition,startIndex:coast.startIndex,stations:coast.stations,waterCrossing:coast.waterCrossing,
   points:coast.points,
-  inputBlocked:()=>Boolean(seagullMode?.active),
+  inputBlocked:()=>Boolean(seagullMode?.active||(dublinEdition&&!followingTrain&&streetIndex<0)),
   decorateCab:dartCab?.build,
   doorSound:dartAudio?.door,
   terrain:H,
   decorate:coast.decorate,
   prepare:coast.prepare,daylight:coast.daylight,
   cameraMode:function(follow){
+    if(dublinEdition){
+      followingTrain=follow;
+      followTransition=follow?{time:0,az,el,zoom,target:target.clone()}:null;
+      if(!follow)railway.releaseControls();
+    }
     if(coasterEdition||dublinEdition)streetView(-1);
+    if(followTransition)return;
     zoom=follow?(window.innerWidth<580?5.6:dublinEdition?3.2:4.25):overviewZoom();
-    el=follow?.37:overviewEl;
-    if(follow) az=.58;
+    el=follow?followEl:overviewEl;
+    if(follow) az=followAz;
     else {
       az=overviewAz;target.set(0,coasterEdition||dublinEdition?-.40:-2.5,0);cabActive=false;
     }
     resize();
   },
   followTarget:function(point,dt,tangent,nose,direction){
-    target.lerp(point,1-Math.exp(-dt*7));
+    if(followTransition){
+      followTransition.time=Math.min(.95,followTransition.time+dt);
+      const eased=THREE.MathUtils.smoothstep(followTransition.time,0,.95);
+      const mix=THREE.MathUtils.lerp;
+      az=followTransition.az+Math.atan2(Math.sin(followAz-followTransition.az),Math.cos(followAz-followTransition.az))*eased;
+      el=mix(followTransition.el,followEl,eased);
+      zoom=mix(followTransition.zoom,window.innerWidth<580?5.6:3.2,eased);
+      target.copy(followTransition.target).lerp(point,eased);
+      U.uPPM.value=window.innerHeight*renderer.getPixelRatio()/(2*zoom);
+      if(eased===1)followTransition=null;
+    }else target.lerp(point,1-Math.exp(-dt*7));
     cabActive=coast.tunnelCamera(cabCamera,nose,direction);
     placeCam();
   }
@@ -10163,23 +10371,38 @@ if(coasterEdition||dublinEdition){
 }
 var streetCamera=new THREE.PerspectiveCamera(57,1,.025,160);
 var streetButton=document.getElementById('street-view'),streetIndex=-1;
+const sceneViews=document.getElementById('views');
 const islandButton=document.getElementById('island-view');
-function updateIslandButton(inFlight=seagullMode?.active){
-  islandButton.setAttribute('aria-pressed',String(streetIndex<0&&!inFlight));
+const overviewHud=document.getElementById('dublin-overview');
+const startDriving=document.getElementById('start-driving');
+const driveHud=document.getElementById('drive');
+const weatherPanel=document.getElementById('panel');
+const trainSound=document.getElementById('dart-sound');
+function syncDublinInterface(){
+  const inFlight=Boolean(seagullMode?.active),inCab=streetIndex>=0;
+  const overview=!followingTrain&&!inCab&&!inFlight;
+  const showModes=dublinReady&&!overview;
+  overviewHud.hidden=startDriving.hidden=!dublinReady||!overview;
+  driveHud.hidden=!dublinReady||!followingTrain||inCab||inFlight;
+  sceneViews.hidden=weatherPanel.hidden=trainSound.hidden=!showModes;
 }
 if(dublinEdition){
   document.getElementById('dart-control-title').hidden=false;
   islandButton.hidden=false;
-  islandButton.addEventListener('click',()=>{
+  startDriving.addEventListener('click',event=>{
+    railway.setFollow(true);
+    if(event.detail===0)document.getElementById('power').focus();
+  });
+  islandButton.addEventListener('click',event=>{
     seagullMode.exit();
     isometric=false;skyActive=false;
     railway.setFollow(false);
+    if(event.detail===0)startDriving.focus();
   });
-  streetButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="3.1" width="12.8" height="15.6" rx="3"/><path d="M6 12.7h12M9 18.6l-2.5 2.5m8.5-2.5 2.5 2.5M12 4v8.2m-3.6 3.5h.1m7.1 0h.1"/></svg>';
-  streetButton.title='Cab view';streetButton.setAttribute('aria-label','Cab view');
-  seagullMode=buildSeagullMode(THREE,scene,H,coast.pedestrians,active=>{
-    if(active)streetView(-1);
-    updateIslandButton(active);
+  const splashSurfaces=[...coast.splashSurfaces,scene.getObjectByName('Island stations and cottages')];
+  seagullMode=buildSeagullMode(THREE,scene,H,coast.pedestrians,splashSurfaces,active=>{
+    if(active){railway.releaseControls();streetView(-1);}
+    else syncDublinInterface();
   });
 }
 function streetView(index){
@@ -10191,7 +10414,7 @@ function streetView(index){
     streetButton.setAttribute('aria-pressed',String(index>=0));
     document.documentElement.toggleAttribute('data-cab-view',index>=0);
     dartCab.setActive(index>=0);
-    updateIslandButton();
+    syncDublinInterface();
     return;
   }
   streetIndex=index;
@@ -10220,7 +10443,7 @@ window.addEventListener('resize',function(){if(streetIndex>=0)streetView(streetI
 window.addEventListener('keydown',event=>{
   if(dartCab?.active&&event.code==='Escape')streetView(-1);
 });
-var weather=createIslandWeather(THREE,scene,skylight,sunLight,U,{adjustFoam:!dublinEdition});
+var weather=createIslandWeather(THREE,scene,skylight,sunLight,U,{adjustFoam:!dublinEdition,trackTemperature:dublinEdition});
 var lighting=buildDublinLighting(THREE,scene,U,sunLight,skylight,dublinEdition?coast:city,stops,coasterEdition||dublinEdition);
 var scenery;
 if(publication){
@@ -10283,6 +10506,27 @@ window.dartIsland={tunnelRockGeometry:coast.rockGeometry,scale:islandScale,treeS
   get tunnels(){return coast.count;},get tunnelView(){return cabActive;},
   get airborneSand(){return sand.active;},get diameterMetres(){return 50/islandUnitsPerMetre;}};
 sun();resize();
+const dublinTime=document.getElementById('dublin-time');
+const dublinTemperature=document.getElementById('dublin-temperature');
+const dublinClock=dublinEdition?new Intl.DateTimeFormat('en-IE',{
+  timeZone:'Europe/Dublin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+}):null;
+let displayedMinute=-1,displayedTemperature;
+function updateDublinOverview(){
+  const now=Date.now(),minute=Math.floor(now/60000);
+  if(minute!==displayedMinute){
+    displayedMinute=minute;
+    dublinTime.textContent=dublinClock.format(now);
+    dublinTime.dateTime=new Date(now).toISOString();
+  }
+  const temperature=weather.dublinTemperature;
+  if(temperature!==displayedTemperature){
+    displayedTemperature=temperature;
+    dublinTemperature.value=temperature===null?'— °C':Math.round(temperature)+' °C';
+    dublinTemperature.title=temperature===null?'Live temperature unavailable':'Dublin temperature from Open-Meteo';
+  }
+  overviewHud.classList.toggle('is-night',U.uNight.value>.55);
+}
 var t0=performance.now(), last=t0;
 (function loop(now){
   var t=(now-t0)/1000,dt=Math.max(0,Math.min(.2,(now-last)/1000));last=now;
@@ -10331,6 +10575,12 @@ var t0=performance.now(), last=t0;
   diorama.update(t);
   updateGrassDetail(currentCamera);
   renderer.render(scene,currentCamera);
+  if(dublinEdition){
+    if(!dublinReady&&railway.snapshot().ready){
+      dublinReady=true;syncDublinInterface();
+    }
+    if(!overviewHud.hidden)updateDublinOverview();
+  }
   requestAnimationFrame(loop);
 })(t0);
 })();
