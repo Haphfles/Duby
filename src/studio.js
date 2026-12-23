@@ -19,9 +19,10 @@ float caus(vec2 uv){ vec2 p=mod(uv*6.2831853,6.2831853)-250.; vec2 i=p; float c=
 ${WAVE}
 vec2 mapUV(vec2 p){ return (p-box.xy)/box.zw; }
 vec3 backdrop(){ float v=gl_FragCoord.y/res.y; return mix(bgB,bgA,smoothstep(.05,.95,v)); }
+float riv(vec2 p){ float z=p.y,x=23.5+2.4*sin(z*.05+.6),w=mix(5.6,6.6,smoothstep(-70.,-30.,z))-2.6*smoothstep(-104.,-128.,z); return smoothstep(3.2,-.2,abs(p.x-x)-w)*smoothstep(24.,-4.,z)*smoothstep(-137.,-124.,z); }
 vec3 sunk(vec3 c, vec3 w){ vec3 ro=cameraPosition,rd=w-ro; float D=length(rd); rd/=D; vec2 hb=drum(ro,rd,sea); float t0=max(0.,hb.x); float L=max(0.,min(D,hb.y)-t0); if(L<=0.) return c;
-  float y=min(0.,w.y-sea); c*=exp(-vec3(.026,.006,.0048)*L)*mix(1.,exp(y*.011),.75); vec3 e=ro+rd*t0,x=ro+rd*(t0+L); vec3 p=mix(e,x,.4); float dp=clamp((sea-p.y)/76.,0.,1.); vec3 body=mix(wTop,wDeep,pow(dp,.8));
-  float sh=0.; for(int i=0;i<5;i++){ vec3 q=mix(e,x,(float(i)+.5)/5.); vec2 k=q.xz+key.xz/max(.35,key.y)*(sea-q.y); sh+=pow(vnz(k*.085+time*.06),4.)*exp((q.y-sea)*.03); } body*=1.+sh*.55*(1.-night*.6); return mix(c,body,1.-exp(-L*(.0092+.0085*smoothstep(150.,900.,t0)))); }
+  float y=min(0.,w.y-sea); c*=exp(-vec3(.026,.006,.0048)*L)*mix(1.,exp(y*.011),.75); vec3 e=ro+rd*t0,x=ro+rd*(t0+L); vec3 p=mix(e,x,.4); float dp=clamp((sea-p.y)/76.,0.,1.); vec3 body=mix(wTop,wDeep,pow(dp,.8)); float mr=max(riv(p.xz),riv(e.xz)); if(mr>.001){ c*=exp(-vec3(.055,.050,.085)*L*mr)*mix(1.,.80,mr); body=mix(body,vec3(dot(wTop,vec3(.36)))*vec3(.40,.385,.20),mr); }
+  float sh=0.; for(int i=0;i<5;i++){ vec3 q=mix(e,x,(float(i)+.5)/5.); vec2 k=q.xz+key.xz/max(.35,key.y)*(sea-q.y); sh+=pow(vnz(k*.085+time*.06),4.)*exp((q.y-sea)*.03); } body*=1.+sh*.55*(1.-night*.6)*(1.-mr*.7); return mix(c,body,1.-exp(-L*(.0092+.056*mr+.0085*smoothstep(150.,900.,t0)))); }
 vec3 haze(vec3 c, vec3 w){ return (w.y<sea-.02&&length(w.xz-CC)<RAD+.5)||(cameraPosition.y<sea&&length(cameraPosition.xz-CC)<RAD)?sunk(c,w):c; }
 vec3 lamps(vec3 w){ vec2 u=mapUV(w.xz); float g=max(textureLod(landT,u,0.).r,-1.); vec3 l=textureLod(lampT,u,0.).rgb; l/=1.+.55*max(0.,l.g-.22)*2.2; return l*night*1.5*exp(-max(0.,w.y-g)/6.); }`;
 
@@ -47,6 +48,7 @@ export class Studio {
         if(v.y<0.&&cameraPosition.y>sea){ float ds=length(w-cameraPosition),far=smoothstep(45.,430.,ds); // from afar the surface has a colour of its own
           float big=vnz(p*.017+time*.012)*.6+vnz(p*.041-time*.02)*.4, st=vnz(vec2(dot(p,normalize(wind2+.001))*.05-time*.10,dot(p,vec2(-wind2.y,wind2.x)/max(.001,length(wind2)))*.34)); vec3 sh=vec3(.16,.60,.60),dp=vec3(.022,.275,.345); float q=smoothstep(.2,34.,dep+(big-.5)*13.);
           vec3 bc=mix(sh,dp,pow(q,.62)); bc=mix(bc,bc*vec3(.80,.92,1.05),smoothstep(.45,.75,big)); bc*=.90+.22*smoothstep(.35,.8,st); float ch=(vnz(p*.55+time*vec2(.5,.3))+vnz(p*1.25-time*vec2(.4,.6)))*.5; bc*=.84+.34*ch; bc*=lt*.62+glow*.12*max(0.,dot(N,key)); float crest=smoothstep(.66,.80,ch+amp*.05)*smoothstep(.45,.75,st)*smoothstep(3.,9.,dep); float op=far*mix(.30,.90,smoothstep(.0,9.,dep)); c=c*(1.-op*.35)+bc*op+lt*crest*far*.55; a=max(1.-(1.-a)*(1.-op),crest*far*.6); }
+        { float mr=riv(p); if(mr>.001&&v.y<0.&&cameraPosition.y>sea){ float sw=vnz(vec2(p.x*.5,p.y*.13-time*.22))*.6+vnz(p*.9+time*.15)*.4; vec3 rb=lt*vec3(.074,.076,.040)*(.7+.6*sw); float o=mr*.80; c=c*(1.-o*.62)+rb*o; a=1.-(1.-a)*(1.-o); } }
         c=mix(c,lt*1.05+textureLod(lampT,u,0.).rgb*night,foam*.9); a=max(a,foam*.92); float ed=RAD-length(p-CC); c+=lt*.55*smoothstep(1.1,.2,ed); a=max(a,.75*smoothstep(1.1,.2,ed)); gl_FragColor=vec4(c/max(a,.001)*1.,a); gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(9.)); }` })); this.surf.frustumCulled = false; this.surf.renderOrder = 3; scene.add(this.surf);
     const P = [], U = [], ix = [], NS = 420, RS = RAD + .06; for (let i = 0; i <= NS; i++) { const a = i / NS * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), o = i * 2; for (const y of [0, 1]) { P.push(CX + c * RS, y, CZ + q * RS); U.push(c, q, i / NS); } if (i < NS) ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('nn', new THREE.Float32BufferAttribute(U, 3)); sg.setIndex(ix);
@@ -60,7 +62,7 @@ export class Studio {
     mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, share());
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHz; uniform float time; uniform vec3 wind;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 hz=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n hz=instanceMatrix*hz;\n#endif\n vHz=(modelMatrix*hz).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHz; uniform float time,lit;' + COMMON).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,roughnessFactor*.45,wet); diffuseColor.rgb*=1.-.18*wet;')
-        .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*lamps(vHz); if(vHz.y<sea) outgoingLight+=diffuseColor.rgb*(glow*1.1+bgA*.3)*caus((vHz.xz+key.xz/max(.35,key.y)*(sea-vHz.y))/44.)*exp((vHz.y-sea)*.022);\n#include <opaque_fragment>\n gl_FragColor.rgb=haze(gl_FragColor.rgb,vHz);'); extra?.(sh); };
+        .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*lamps(vHz); if(vHz.y<sea) outgoingLight+=diffuseColor.rgb*(glow*1.1+bgA*.3)*(1.-.8*riv(vHz.xz))*caus((vHz.xz+key.xz/max(.35,key.y)*(sea-vHz.y))/44.)*exp((vHz.y-sea)*.022);\n#include <opaque_fragment>\n gl_FragColor.rgb=haze(gl_FragColor.rgb,vHz);'); extra?.(sh); };
     mat.customProgramCacheKey = () => extra ? extra.toString() : 'plain'; return mat;
   }
 }
