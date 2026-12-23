@@ -40,7 +40,7 @@ export class Train {
   step(dt, other) {
     const lim = this.dir > 0 ? STOP_B : STOP_A; if (this.served !== undefined && Math.abs(stations[this.served].s - this.s) > 14) this.served = undefined;
     if (!this.player) {
-      if (this.v < .05 && this.dwell > 0) { this.dwell -= dt; this.v = 0; const st = this.station; this.wantDoor = st !== null && this.dwell > 2.4 && this.dwell < 8.4 ? 1 : 0; if (this.dwell <= 0) { this.at = null; const end = this.dir > 0 ? stations.length - 1 : 0; if (st === end) this.dir *= -1; this.next = this.ahead2(); } }
+      if (this.v < .05 && this.dwell > 0) { this.dwell -= dt * (this.hold ? .35 : 1); this.v = 0; const st = this.station; this.wantDoor = st !== null && this.dwell > 2.4 && this.dwell < 8.4 ? 1 : 0; if (this.dwell <= 0) { this.at = null; const end = this.dir > 0 ? stations.length - 1 : 0; if (st === end) this.dir *= -1; this.next = this.ahead2(); } }
       else { if (this.next === null || this.next === undefined) this.next = this.ahead2(); const t = stations[this.next].s, d = (t - this.s) * this.dir; const vt = Math.min(VMAX * .72, Math.sqrt(Math.max(0, 2 * .55 * (d - .05)))); if (this.door < .02) this.v += clamp(vt - this.v, -1.2 * dt, .6 * dt); else this.v = 0; if (d < .25 && this.v < .6) { this.v = 0; this.s = t; this.at = this.next; this.dwell = 9; this.err = 0; } }
     } else { // hands on
       const ok = this.door < .02 && this.wantDoor === 0; const p = ok ? this.power : 0, F = p * .95 * (1 - .55 * this.v / VMAX) - this.brake * 1.25 - (this.v > 0 ? .035 + this.v * .0035 : 0); this.acc += (F - this.acc) * Math.min(1, dt * 5); this.v = clamp(this.v + this.acc * dt, 0, VMAX); if (this.v < .04 && p === 0) this.v = 0;

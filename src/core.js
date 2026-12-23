@@ -49,7 +49,8 @@ export function update(dt, T) {
   G.time.value = T; G.night.value = cur.night; G.wet.value = cur.wet; G.sea.value = cur.sea; G.amp.value = cur.amp; G.key.value.copy(cur.key); G.wind.value.set(cur.wx, 0, cur.wz); G.glow.value.copy(cur.keyC).multiplyScalar(Math.min(1.35, cur.keyI / 6)); G.bgA.value.copy(cur.A); G.bgB.value.copy(cur.B); G.wTop.value.copy(cur.T); G.wDeep.value.copy(cur.D); G.lit.value = cur.night > .4 ? (lit.hour >= 16 && lit.hour < 23 ? .7 : lit.hour === 23 ? .5 : lit.hour < 2 ? .34 : lit.hour < 6 ? .18 : .55) : .5;
   keyL.color.copy(cur.keyC); keyL.intensity = cur.keyI; scene.environmentIntensity = cur.fill; settle -= dt; envT += dt; if ((settle > 0 && envT > .4) || envT > 15 || first) { envT = 0; scene.environment = sky.environment(); } first = false;
 }
+let stageOn = scene; export const stage = s => { stageOn = s ?? scene; sTick = 0; };
 export function draw(dt, T) {
-  shadows(); R.setRenderTarget(RTS); R.render(scene, cam); aoU.ip.value.copy(cam.projectionMatrixInverse); aoU.pr.value.copy(cam.projectionMatrix); aoU.rad.value = focus.rad; R.setRenderTarget(RTA); aoQ.render(R); R.setRenderTarget(null);
-  const U = lens.uniforms; U.nf.value.set(cam.near, cam.far); grade.uniforms.t.value = T % 10; grade.uniforms.ex.value = cur.ex; bloom.strength = mix(.12, .34, cur.night); bloom.threshold = mix(1.25, .7, cur.night); comp.render(dt);
+  const home = stageOn !== scene; if (home) { stageOn.environment = scene.environment; stageOn.environmentIntensity = .12; R.shadowMap.needsUpdate = true; } else shadows(); R.setRenderTarget(RTS); R.render(stageOn, cam); aoU.ip.value.copy(cam.projectionMatrixInverse); aoU.pr.value.copy(cam.projectionMatrix); aoU.rad.value = focus.rad; R.setRenderTarget(RTA); aoQ.render(R); R.setRenderTarget(null);
+  const U = lens.uniforms; U.nf.value.set(cam.near, cam.far); grade.uniforms.t.value = T % 10; grade.uniforms.ex.value = home ? 1.05 : cur.ex; bloom.strength = mix(.12, .34, cur.night); bloom.threshold = mix(1.25, .7, cur.night); comp.render(dt);
 }
