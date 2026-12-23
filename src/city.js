@@ -271,7 +271,7 @@ for (const e of L.roads.edges) line(e.p.map(q => [q.x, q.z]), e.w + (e.kind === 
   for (const s of stations) { const t = tex(canvas(1024, 256, g => { g.fillStyle = '#fdfbf4'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#0f6b46'; g.beginPath(); g.roundRect(10, 10, 1004, 236, 26); g.fill(); g.textAlign = 'center'; g.fillStyle = '#ffe27a'; g.font = 'italic 600 72px "Overpass",Arial'; g.fillText(s.ga, 512, 100, 950); g.fillStyle = '#fff'; g.font = '800 104px "Overpass",Arial'; g.fillText(s.name, 512, 208, 950); }), true, false), m = sky.haze(new THREE.MeshStandardMaterial({ map: t, roughness: .5 }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*night*.55;\n#include <opaque_fragment>'); }); for (const b of s.boards) for (const f of [0, PI]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), m), r = -b.r + f; o.position.set(b.x + sin(r) * .05, b.y + 2.1, b.z + cos(r) * .05); o.rotation.y = r; root.add(o); } }
 
 
-  return { root, surface, beams: beamO, vents, lawn, mills, pasture, posts, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
+  return { root, surface, beams: beamO, vents, lawn, mills, pasture, posts, trees, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
 }
 
 // ---- things the bay has swallowed
