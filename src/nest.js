@@ -26,6 +26,7 @@ export class Nest {
   isBridge(p) { return hypot(p[0] - this.bridge[0], p[2] - this.bridge[2]) < 1; }
   // a nest somebody built, yours included
   put(k, p) { this.others.get(k)?.g.removeFromParent(); const g = new THREE.Group(); g.position.set(p[0], p[1], p[2]); g.rotation.y = p[3]; const o = new THREE.Mesh(this.bundle, this.twigM); o.castShadow = o.receiveShadow = true; const d = new THREE.Mesh(this.lit.geometry, this.glowM); d.position.copy(this.lit.position); g.add(o, d); this.scene.add(g); this.others.set(k, { g, p }); }
+  drop(k) { const o = this.others.get(k); if (!o) return; for (const f of this.puffs) if (f.parent === o.g) this.small.add(f); o.g.removeFromParent(); this.others.delete(k); }
   // no address: a gull with nowhere to live yet
   own(p) { this.mine = !!p; if (p) { this.at(p); const g = this.isBridge(p) ? this.small : this.others.get('me')?.g; if (g) for (const f of this.puffs) g.add(f); } this.sign(); }
   sign() { this.lit.material = this.free ? this.dark ??= new THREE.MeshBasicMaterial({ color: '#1a120c' }) : this.glowM; }

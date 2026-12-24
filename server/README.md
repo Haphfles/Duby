@@ -8,6 +8,12 @@ A small Cloudflare Worker that lets everyone on the island see each other. It pa
 2. Copy the address it gives you, such as `https://duby.your-name.workers.dev`.
 3. In the `index.html` of the island, find `<meta name="islands" content="">` and put the address between the quotes.
 
+## Looking after the island
+
+A nest whose owner has not been back for seven days comes down by itself. The gull keeps its name, chips and furniture and can build again.
+
+To see and remove nests yourself, choose a pass phrase of at least eight characters and store it in Cloudflare as a secret called `ADMIN` (Workers, duby, Settings, Variables and Secrets, Add, type Secret). Never put it in this repository. Then open the island with `#admin` on the end of the address and type it in.
+
 Only the sites listed under `SITES` in `wrangler.jsonc` can join. Thirty gulls fit on one island; after that a second one opens.
 
 To run it on your own computer: `npm install`, then `npm run dev`.
