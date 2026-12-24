@@ -12,10 +12,10 @@ export const PORTALS = [{
   id: 'surf', name: 'Surf', near: 'Touch the board to go surfing',
   url: 'https://haphfles.github.io/xxx/?play=1',
   icon: 'M17.500 3.500c1.800 5.500-1.200 12-9 17-1.300.8-2.700-.6-2-2C10 10.500 13 5.500 17.500 3.500ZM16.300 6.500 8.800 17.500M2.500 21.500c1.500-1.200 3-1.200 4.500 0',
-  // the waterline on Dollymount strand, a little way along from whoever is flying the pipa
+  // the waterline on Dollymount strand
   spot(top) { let best = null; for (let a = 0; a < 6.28; a += .04) for (let r = 4; r < 34; r += .5) { const x = 97 + cos(a) * r, z = 14 + sin(a) * r, d = sdf(x, z), s = strand(x, z); if (d < 2.4 || d > 6 || s < .12 || hypot(x - 96, z - 14) < 9) continue; let busy = 0; for (const q of [2.5, 5, 7.5]) for (let k = 0; k < 6.2; k += .52) { const X = x + cos(k) * q, Z = z + sin(k) * q; if (sdf(X, Z) > 0 && top(X, Z) > ground(X, Z) + .8) busy += 4 / q; } let hid = 0; for (const h of [3, 5]) for (let k = 1; k < 26; k++) { const t = k / 30, X = x + (168 - x) * t, Z = z + (70 - z) * t; if (sdf(X, Z) > 0 && top(X, Z) > top(x, z) + h + (15 - h) * t) { hid++; break; } } for (const [X, Z] of [[96, -2], [101, 12], [103, 31]]) if (hypot(x - X, z - Z) < 5) hid++; const v = s * .5 - hid - busy * .12 - Math.abs(d - 3.2) * .1; if (!best || v > best.v) best = { v, x, z }; } return best; },
   face: .92, // broadside to anyone flying in from Howth
-  build: surfboard,
+  build: surfboard, reach: 6.2,
   // the game's own start button, skipping its menu
   play: w => { const s = w.SURF; if (!s) return false; if (s.mode === 'menu' && !w.__off) { w.__off = 1; s.go(); } return s.mode === 'play'; },
 }, {
@@ -25,7 +25,7 @@ export const PORTALS = [{
   reach: 4.6, // landing anywhere on the roof will do
   perch: 'Liberty Hall', // landing here counts as one of the high perches
   spot: () => ({ x: 38 * S, z: -92 * S }), // the top of Liberty Hall
-  face: .92, build: boy, live: pipa,
+  face: .92, build: boy, size: .95, live: pipa,
   // it starts by itself. Come in while he lets the line out
   play: w => w.PIPA ? /rise|play/.test(w.PIPA.mode) : !!w.document.body?.classList.contains('ready'),
 }];
@@ -37,7 +37,7 @@ function surfboard() { // a board planted in the sand, and a ginger cat minding 
   const P = [], W = y => .33 * Math.pow(max(0, sin(PI * Math.min(1, (y + .06) / 2.72))), .62), out = (k, d, z, c) => { const s = new THREE.Shape(), n = 34; for (let i = 0; i <= n; i++) { const y = i / n * 2.6; i ? s.lineTo(W(y) * k, y) : s.moveTo(W(y) * k, y); } for (let i = n; i >= 0; i--) { const y = i / n * 2.6; s.lineTo(-W(y) * k, y); } const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 3 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + z - .1 * (p.getY(i) / 2.6) ** 3); g.computeVertexNormals(); return tint(g, c); };
   const B = [out(1, .05, 0, '#fff6e2'), out(.62, .062, -.006, '#ef7a2a'), out(.4, .074, -.012, '#fff6e2'), out(.2, .086, -.018, '#1f8fa3')]; for (const g of B) P.push(g.rotateX(-.16).rotateZ(.1).translate(0, -.22, 0));
   const F = '#d9772b', D = '#a9531c', w = '#fff1dc', x = .78, z = .22, cat = [ball(.17, .2, .27, 0, .24, -.04, F), ball(.145, .22, .15, 0, .38, .1, F), ball(.1, .15, .07, 0, .36, .2, w), ball(.15, .135, .135, 0, .67, .16, F), ball(.062, .045, .05, 0, .625, .28, w), ball(.018, .014, .012, 0, .648, .33, '#c4576b'), ...[-1, 1].flatMap(s => [tint(new THREE.ConeGeometry(.058, .13, 4).rotateZ(-s * .22).translate(s * .085, .815, .13), F), ball(.024, .03, .014, s * .058, .69, .278, '#16120f'), ball(.045, .15, .05, s * .075, .15, .2, F), ball(.052, .03, .075, s * .075, .03, .235, w), ball(.09, .11, .15, s * .13, .12, -.04, F)]), ...[-.13, -.03, .07].map(q => tint(new THREE.TorusGeometry(.168, .012, 6, 20, PI).translate(0, .3, q - .06), D)), ...[-.05, 0, .05].map(q => ball(.012, .012, .05, q, .795, .19, D))], tail = tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0, .1, -.26), V(.1, .07, -.42), V(.26, .1, -.42), V(.33, .26, -.33), V(.28, .4, -.3)]), 20, .034, 8), F);
-  for (const g of [...cat, tail, ball(.036, .036, .036, .28, .41, -.3, w)]) P.push(g.rotateY(-.5).translate(x, 0, z));
+  for (const g of [...cat, tail, ball(.036, .036, .036, .28, .41, -.3, w)]) P.push(g.scale(.62, .62, .62).rotateY(-.5).translate(x, 0, z));
   return mergeGeometries(P.map(g => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; }));
 }
 
@@ -50,24 +50,24 @@ function boy() { // the same boy, sky blue jersey, with the tin of line in his h
 }
 function pipa(o, scene, sky) { // his pipa, tail and line, moving with today's wind
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), kite = (r, k) => { g.fillStyle = k; g.beginPath(); g.moveTo(64, 64 - r); g.lineTo(64 + r * .9, 64 - r * .1); g.lineTo(64, 64 + r); g.lineTo(64 - r * .9, 64 - r * .1); g.fill(); }; g.fillStyle = '#d8154f'; g.fillRect(0, 0, 128, 128); kite(46, '#ffd21f'); kite(26, '#fff7ea'); kite(12, '#d8154f');
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const p = [], u = [], q = [[0, 1.12], [.9, .16], [0, -1.12], [-.9, .16]]; for (const f of [[0, 1, 2], [0, 2, 3]]) for (const i of f) { p.push(q[i][0] * 2, q[i][1] * 2, -q[i][0] * q[i][0] * .4); u.push(q[i][0] / 2.3 + .5, q[i][1] / 2.3 + .5); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const p = [], u = [], q = [[0, 1.12], [.9, .16], [0, -1.12], [-.9, .16]]; for (const f of [[0, 1, 2], [0, 2, 3]]) for (const i of f) { p.push(q[i][0] * .33, q[i][1] * .33, -q[i][0] * q[i][0] * .08); u.push(q[i][0] / 2.3 + .5, q[i][1] / 2.3 + .5); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); geo.computeVertexNormals(); const k = new THREE.Mesh(geo, sky.haze(new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .12 }))); k.castShadow = true; scene.add(k);
-  const NB = 9, bows = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.3).scale(1.5, .5, .5), sky.haze(new THREE.MeshStandardMaterial({ color: '#ffd21f', roughness: .7 })), NB), L = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(63), 3)), new THREE.LineBasicMaterial({ color: '#f4ecd8', transparent: true, opacity: .75 })); bows.frustumCulled = L.frustumCulled = false; scene.add(bows, L);
+  const NB = 9, bows = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.052).scale(1.5, .5, .5), sky.haze(new THREE.MeshStandardMaterial({ color: '#ffd21f', roughness: .7 })), NB), L = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(63), 3)), new THREE.LineBasicMaterial({ color: '#f4ecd8', transparent: true, opacity: .75 })); bows.frustumCulled = L.frustumCulled = false; scene.add(bows, L);
   const M = new THREE.Matrix4(), h = V(), e = V(), w = V(); let az = null;
-  return (T, dt) => { const W = G.wind.value, s = max(1, W.length()), to = atan2(W.z, W.x); az = az === null ? to : az + atan2(sin(to - az), cos(to - az)) * min(1, dt); const a = az + .3 * sin(T * .47) + .1 * sin(T * 1.2), up = .82 + .2 * min(1, s / 9) + .06 * sin(T * .8), R = 17;
+  return (T, dt) => { const W = G.wind.value, s = max(1, W.length()), to = atan2(W.z, W.x); az = az === null ? to : az + atan2(sin(to - az), cos(to - az)) * min(1, dt); const a = az + .3 * sin(T * .47) + .1 * sin(T * 1.2), up = .82 + .2 * min(1, s / 9) + .06 * sin(T * .8), R = 11;
     o.k.rotation.y = atan2(cos(az), sin(az)); h.set(0, .95, .3).applyMatrix4(M.compose(o.k.position, o.k.quaternion, o.k.scale)); k.position.set(h.x + cos(a) * cos(up) * R, h.y + sin(up) * R, h.z + sin(a) * cos(up) * R); k.rotation.set(-.55, -a - PI / 2, .45 * sin(T * .47 + 1.2), 'YXZ'); k.updateMatrixWorld();
-    const l = L.geometry.attributes.position; for (let i = 0; i < 21; i++) { const f = i / 20; l.setXYZ(i, h.x + (k.position.x - h.x) * f, h.y + (k.position.y - h.y) * f - 3 * f * (1 - f), h.z + (k.position.z - h.z) * f); } l.needsUpdate = true;
-    e.set(0, -2.24, 0).applyMatrix4(k.matrixWorld); w.set(cos(az), -.75, sin(az)).normalize(); for (let i = 0; i < NB; i++) { const f = i + 1; M.makeRotationFromEuler(new THREE.Euler(0, T + i, .5 * sin(T * 3 + i))).setPosition(e.x + w.x * f * .55 + sin(T * 3.1 - i * .8) * .1 * f, e.y + w.y * f * .55, e.z + w.z * f * .55 + cos(T * 2.7 - i * .8) * .1 * f); bows.setMatrixAt(i, M); } bows.instanceMatrix.needsUpdate = true; };
+    const l = L.geometry.attributes.position; for (let i = 0; i < 21; i++) { const f = i / 20; l.setXYZ(i, h.x + (k.position.x - h.x) * f, h.y + (k.position.y - h.y) * f - 1.6 * f * (1 - f), h.z + (k.position.z - h.z) * f); } l.needsUpdate = true;
+    e.set(0, -.37, 0).applyMatrix4(k.matrixWorld); w.set(cos(az), -.75, sin(az)).normalize(); for (let i = 0; i < NB; i++) { const f = i + 1; M.makeRotationFromEuler(new THREE.Euler(0, T + i, .5 * sin(T * 3 + i))).setPosition(e.x + w.x * f * .12 + sin(T * 3.1 - i * .8) * .022 * f, e.y + w.y * f * .12, e.z + w.z * f * .12 + cos(T * 2.7 - i * .8) * .022 * f); bows.setMatrixAt(i, M); } bows.instanceMatrix.needsUpdate = true; };
 }
 
 export class Portals {
   constructor(scene, sky, city) {
     const m = sky.haze(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }));
-    this.list = PORTALS.map(o => { const { x, z } = o.spot((x, z) => city.surface(x, z)), y = city.surface(x, z), e = 1.5, sea = atan2(sdf(x - e, z) - sdf(x + e, z), sdf(x, z - e) - sdf(x, z + e)), k = new THREE.Mesh(o.build(), m); k.position.set(x, y, z); k.rotation.y = o.face ?? sea; k.scale.setScalar(2.3); k.castShadow = k.receiveShadow = true; scene.add(k); const d = { ...o, at: V(x, y, z), sea: o.live ? o.face : sea, k }; d.move = o.live?.(d, scene, sky); return d; });
+    this.list = PORTALS.map(o => { const { x, z } = o.spot((x, z) => city.surface(x, z)), y = city.surface(x, z), e = 1.5, sea = atan2(sdf(x - e, z) - sdf(x + e, z), sdf(x, z - e) - sdf(x, z + e)), k = new THREE.Mesh(o.build(), m); k.position.set(x, y, z); k.rotation.y = o.face ?? sea; k.scale.setScalar(o.size ?? 1); k.castShadow = k.receiveShadow = true; scene.add(k); const d = { ...o, at: V(x, y, z), sea: o.live ? o.face : sea, k }; d.move = o.live?.(d, scene, sky); return d; });
     this.cool = 0; this.trans = null; this.open = null;
   }
   update(T, dt) { for (const o of this.list) o.move?.(T, dt); }
-  closest(p) { let b = null, d = 1e9; for (const o of this.list) { const e = hypot(p.x - o.at.x, p.z - o.at.z, (p.y - o.at.y - 2.6) * .75); if (e < d) { d = e; b = o; } } return { o: b, d }; }
+  closest(p) { let b = null, d = 1e9; for (const o of this.list) { const e = hypot(p.x - o.at.x, p.z - o.at.z, (p.y - o.at.y - 1.6) * .75); if (e < d) { d = e; b = o; } } return { o: b, d }; }
   // shows the other world over the island. ready() runs once you are in it
   show(o, ready, leave) {
     const el = document.getElementById('away'), f = document.createElement('iframe'), t0 = performance.now(); let done = false;
