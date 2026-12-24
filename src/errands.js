@@ -32,6 +32,9 @@ export class Siren {
     if (!on) { if (this.was && this.k > .3 && !this.done) this.say('You lost the ambulance', '', 1.8); this.was = false; this.k = 0; this.done = false; return; } this.was = true; this.call += dt; const q = gull.pos, dx = q.x - p.x, dz = q.z - p.z, d = hypot(dx, dz), f = dx * cos(c.a) + dz * sin(c.a); this.near = d; this.front = active && !gull.on && !gull.wet && d < 42 && f > -4 && q.y - p.y < 22;
     if (this.front && !this.done && this.call < 7) { this.k = min(1, this.k + dt * clamp(c.v / 5, .12, 1.2) / 16); if (this.k >= 1) { this.done = true; this.say('The ambulance made it', 'You cleared the road', 3); this.pay(); } } if (this.near < 90 && (this.wail = (this.wail ?? 0) - dt) < 0) { this.wail = .62; this.tone((this.hi = !this.hi) ? 760 : 570, clamp(1 - cars0(d), 0, 1)); }
   }
+  // the place to be: a little ahead, above the bonnet, and never inside a building on a bend
+  ahead(city) { const c = this.c; let d = 8.5, x, z, h; for (; ; d -= 1.5) { x = c.x + cos(c.a) * d; z = c.z + sin(c.a) * d; h = inside(x, z) ? city.surface(x, z) : 0; if (h < c.y + 2.5 || d < 4) break; } return { x, y: max(c.y + 3.4, min(h, c.y + 2.5) + 2), z, yaw: PI / 2 - c.a, v: c.v }; }
+  get close() { return !!this.on && !this.done && this.near < 30; }
   // everything in the way pulls in to the kerb
   scream() { const c = this.c, l = []; for (const q of this.cars.c) { if (q === c) continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * cos(c.a) + dz * sin(c.a), s = abs(-dx * sin(c.a) + dz * cos(c.a)); if (hypot(dx, dz) < 32 && (f > -2 || (q.e === c.e && q.d === c.d)) && s < 16) { q.shoo = 6; l.push(q.no); } } this.call = 0; return l; }
 }

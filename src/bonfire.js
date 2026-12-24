@@ -16,7 +16,7 @@ const pallet = c => { const P = [], k = () => new THREE.Color(c).multiplyScalar(
 
 export class Bonfire {
   constructor(scene, sky, city, people, res) {
-    const p = this.pos = clearing(city, 70, -70, 4.2, 70, 4, 7) ?? V(70, ground(70, -46), -46); this.city = city; this.say = this.fx = () => { }; this.k = 1; this.out = 0; this.steam = 0; this.t = 0; const now = new Date(), big = now.getMonth() === 9 && now.getDate() > 23; this.size = big ? 1.7 : 1;
+    const p = this.pos = clearing(city, 70, -70, 4.2, 70, 4, 7) ?? V(70, ground(70, -46), -46); this.city = city; this.spot = { x: p.x, y: p.y, z: p.z, fire: true }; this.say = this.fx = () => { }; this.k = 1; this.out = 0; this.steam = 0; this.t = 0; const now = new Date(), big = now.getMonth() === 9 && now.getDate() > 23; this.size = big ? 1.7 : 1;
     const std = o => sky.haze(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, ...o })), P = [], lay = (g, x, y, z, a, rx = 0, rz = 0) => P.push(g.rotateX(rx).rotateZ(rz).rotateY(a).translate(x, y, z)), S = this.size;
     for (let i = 0; i < 7 * S; i++) lay(pallet(i < 5 ? '#6b5138' : '#a98457'), R(-.08, .08), i * .155, R(-.08, .08), R(-.35, .35)); for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + .3; lay(pallet(i % 2 ? '#8a6a45' : '#54402d'), sin(a) * .98, .5, cos(a) * .98, a, 1.12, R(-.12, .12)); }
     for (let i = 0; i < 5; i++) lay(pallet('#c09a68'), 4.1 + R(-.06, .06), i * .155, -1.6 + R(-.06, .06), .5 + R(-.1, .1)); lay(pallet('#b58d5c'), 3.1, .35, -2.3, 1.1, 1.0);
