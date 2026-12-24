@@ -5,13 +5,15 @@ export const HUES = 12, SCARF = 10, BAGS = [20, 35, 60, 100], BAGCOST = [0, 45, 
 export const HOME = { table: 20, chair: 25, lamp: 20, rug: 15, plant: 25, shelves: 40, sheep: 45, lights: 50, telly: 55, bath: 65, barrow: 75, disco: 90, jukebox: 110, tank: 130, arcade: 150, piano: 190, harp: 240, gold: 600 };
 export const START = [['rug', -1.1, -.6, 0], ['table', .7, .2, 0], ['chair', -2.9, .95, -1.05], ['lamp', -4.5, 2.5, 0]];
 const PAY = { chip: [3, 900], fish: [2, 900], perch: [5, 0], fire: [10, 20000], granny: [12, 20000], siren: [20, 60000] };
+// what you earned by working is never lost: whatever does not fit in the beak goes home by itself
+const ERRANDS = ['fire', 'granny', 'siren'];
 export const fresh = () => ({ carry: 0, stash: 0, bag: 0, hats: [], hat: '', hues: [], room: START.map(a => [...a]), perches: [], at: {}, raids: {}, news: [] });
 export const cap = r => BAGS[r.bag] ?? 20;
 const take = (r, n) => { const k = Math.min(n, cap(r) - r.carry); r.carry += k; return k; };
 export function earn(r, what, now, name) {
   const p = PAY[what]; if (!p || now - (r.at[what] ?? 0) < p[1]) return { no: '' };
   if (what === 'perch') { name = String(name).slice(0, 40); if (r.perches.includes(name) || r.perches.length > 11) return { no: '' }; r.perches.push(name); }
-  r.at[what] = now; const got = take(r, p[0]); return got ? { got } : { full: 1 };
+  r.at[what] = now; const got = take(r, p[0]), over = p[0] - got; if (over && ERRANDS.includes(what)) { r.stash += over; return { got, sent: over }; } return got ? { got } : { full: 1 };
 }
 export function bank(r) { const n = r.carry; r.stash += n; r.carry = 0; return { banked: n }; }
 // what is at home counts too: the shop sends a boy round for it

@@ -9,21 +9,20 @@ const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE
 const ball = (a, b, c, x, y, z, k) => tint(new THREE.SphereGeometry(1, 20, 14).scale(a, b, c).translate(x, y, z), k);
 
 export const PORTALS = [{
-  id: 'surf', name: 'Surf', near: 'Touch the board to go surfing',
+  id: 'surf', name: 'Surf', near: 'Go surfing',
   url: 'https://haphfles.github.io/xxx/?play=1',
   icon: 'M17.500 3.500c1.800 5.500-1.200 12-9 17-1.300.8-2.700-.6-2-2C10 10.500 13 5.500 17.500 3.500ZM16.300 6.500 8.800 17.500M2.500 21.500c1.500-1.200 3-1.200 4.500 0',
   // the waterline on Dollymount strand
   spot(top) { let best = null; for (let a = 0; a < 6.28; a += .04) for (let r = 4; r < 34; r += .5) { const x = 97 + cos(a) * r, z = 14 + sin(a) * r, d = sdf(x, z), s = strand(x, z); if (d < 2.4 || d > 6 || s < .12 || hypot(x - 96, z - 14) < 9) continue; let busy = 0; for (const q of [2.5, 5, 7.5]) for (let k = 0; k < 6.2; k += .52) { const X = x + cos(k) * q, Z = z + sin(k) * q; if (sdf(X, Z) > 0 && top(X, Z) > ground(X, Z) + .8) busy += 4 / q; } let hid = 0; for (const h of [3, 5]) for (let k = 1; k < 26; k++) { const t = k / 30, X = x + (168 - x) * t, Z = z + (70 - z) * t; if (sdf(X, Z) > 0 && top(X, Z) > top(x, z) + h + (15 - h) * t) { hid++; break; } } for (const [X, Z] of [[96, -2], [101, 12], [103, 31]]) if (hypot(x - X, z - Z) < 5) hid++; const v = s * .5 - hid - busy * .12 - Math.abs(d - 3.2) * .1; if (!best || v > best.v) best = { v, x, z }; } return best; },
   face: .92, // broadside to anyone flying in from Howth
-  build: surfboard, reach: 6.2,
+  build: surfboard, reach: 6.8,
   // the game's own start button, skipping its menu
   play: w => { const s = w.SURF; if (!s) return false; if (s.mode === 'menu' && !w.__off) { w.__off = 1; s.go(); } return s.mode === 'play'; },
 }, {
-  id: 'pipa', name: 'Pipa', near: 'Touch the boy to fly his pipa',
+  id: 'pipa', name: 'Pipa', near: 'Fly the pipa',
   url: 'https://haphfles.github.io/Pipa/?place=dublin&play=1',
   icon: 'M12 2.500 19 8.200 12 16.500 5 8.200ZM12 2.500V16.500M5 8.200H19M12 16.500c2.200 1.800-2.200 3.200 0 5',
-  reach: 4.6, // landing anywhere on the roof will do
-  perch: 'Liberty Hall', // landing here counts as one of the high perches
+  reach: 8, // anywhere on the roof will do
   spot: () => ({ x: 38 * S, z: -92 * S }), // the top of Liberty Hall
   face: .92, build: boy, size: .95, live: pipa,
   // it starts by itself. Come in while he lets the line out
