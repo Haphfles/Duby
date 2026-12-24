@@ -11,8 +11,8 @@ const at = (k, i, j) => { const c = MAP[k].charCodeAt(j * 89 + i); return c < 65
 export const saloon = k => k ? [-10, 7.35] : [-7.35, 10]; // the far end of each is the driver's
 export const carFloor = (k, x, z) => { const h = at(k, max(0, min(88, round((x + 11) / .25))), max(0, min(14, round((z + 1.4) / .2)))); return abs(h - FLOOR) < .06 ? FLOOR : h; };
 
-const TOP = { bus: 4.4, hatch: 1.5, saloon: 1.47, taxi: 1.5, suv: 1.73, garda: 1.78, van: 1.98 }, WIDE = { bus: 2.55, van: 1.94, suv: 1.88, garda: 1.88 };
-export const vehicleTop = (c, f) => { const k = c.k, h = TOP[c.kind] * k; if (c.bus || c.kind === 'van') return h; const l = c.len; return f > l * .24 || f < -l * .42 ? h * .66 : f > l * .1 ? h * .84 : h; };
+const TOP = { bus: 4.4, hatch: 1.5, saloon: 1.47, taxi: 1.5, suv: 1.73, garda: 1.78, van: 1.98, amb: 1.98 }, WIDE = { bus: 2.55, van: 1.94, amb: 1.94, suv: 1.88, garda: 1.88 };
+export const vehicleTop = (c, f) => { const k = c.k, h = TOP[c.kind] * k; if (c.bus || c.kind === 'van' || c.kind === 'amb') return h; const l = c.len; return f > l * .24 || f < -l * .42 ? h * .66 : f > l * .1 ? h * .84 : h; };
 export const vehicleHalf = c => (WIDE[c.kind] ?? 1.8) * c.k / 2;
 export const local = (c, x, z, o = {}) => { const C = Math.cos(c.a), S = Math.sin(c.a), a = x - c.x, b = z - c.z; o.f = a * C + b * S; o.s = -a * S + b * C; return o; };
 

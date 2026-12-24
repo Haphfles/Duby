@@ -1,6 +1,6 @@
 # The meeting place
 
-A small Cloudflare Worker that lets everyone on the island see each other. It passes positions between browsers and stores nothing.
+A small Cloudflare Worker that lets everyone on the island see each other. It passes positions between browsers, and remembers each gull's name, nest, chips and furniture. A gull is known only by a random key kept in its own browser.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/haphfles/Duby/tree/main/server)
 

@@ -35,7 +35,7 @@ export class Bonfire {
   hit(m) { const n = m.stream ? .05 : .24; this.k -= n; this.steam = 1; this.wetT = .8; if (this.net && !this.out) { this.k = max(.02, this.k); this.net(n); this.fx('hiss'); return; } if (this.k <= 0 && !this.out) this.snuff(); else if (!this.out) this.fx('hiss'); }
   // what everybody else sees
   told(m, mine, by) { if (m.out && !this.out) this.snuff(mine, by, mine === false && !by); if (!m.out && !this.out) { if (m.k < this.k - .1) { this.steam = 1; this.wetT = .8; } this.k = m.k; } if (m.out) this.out = m.out; }
-  snuff(mine = true, by, quiet) { { this.k = 0; this.out = 80; if (quiet) return; this.fx('hiss'); for (const q of this.kids) this.people.react(q, 1); if (!mine) { this.say(`${by} put out the bonfire`, '', 2.2); return; } this.fx('good'); this.puts = (this.puts ?? 0) + 1; this.say(['Dublin Fire Brigade', 'Not on my island', 'Party’s over'][(this.puts - 1) % 3], 'You put out the bonfire. They are raging.', 2.8); } }
+  snuff(mine = true, by, quiet) { { this.k = 0; this.out = 80; if (quiet) return; this.fx('hiss'); for (const q of this.kids) this.people.react(q, 1); if (!mine) { this.say(`${by} put out the bonfire`, '', 2.2); return; } this.fx('good'); this.paid?.(); this.puts = (this.puts ?? 0) + 1; this.say(['Dublin Fire Brigade', 'Not on my island', 'Party’s over'][(this.puts - 1) % 3], 'You put out the bonfire. They are raging.', 2.8); } }
   update(dt, t, gull, night) {
     const p = this.pos, u = this.u; this.t += dt; if (!u) return;
     for (const m of gull.shots) if (!m.stuck && !m.gone && hypot(m.position.x - p.x, m.position.z - p.z) < 1.7 * this.size && m.position.y < p.y + 2.6 * this.size) { m.gone = m.stuck = 1; m.visible = false; this.hit(m); }
