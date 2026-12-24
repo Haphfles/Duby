@@ -11,5 +11,7 @@ export class Purse {
   bank() { if (this.p.carry) this.ask('bank', {}); }
   buy(kind, id, p) { this.ask('buy', { kind, id, p }, kind, id, p); }
   move(i, p) { this.ask('move', { i, p }, i, p); }
+  gather(n) { this.ask('gather', { n }, n, Date.now()); }
+  grow(i) { this.ask('grow', { i }, i); }
   sell(i) { this.ask('sell', { i }, i); }
 }

@@ -8,7 +8,7 @@ const saved = v => { try { return v === undefined ? sessionStorage.getItem(PASS)
 export class Keeper {
   constructor(net) {
     this.net = net; this.pins = []; this.asked = false; const b = this.box = el('div'); b.id = 'keeper'; this.map = el('div'); this.map.id = 'kpins'; document.body.append(this.map, b); net.admin = m => this.hear(m);
-    this.form = el('form'); const i = this.input = el('input'), n = this.note = el('p'), go = el('button', '', 'Open'); i.type = 'password'; i.placeholder = 'Pass phrase'; i.autocomplete = 'current-password'; i.setAttribute('aria-label', 'Pass phrase'); this.form.append(i, go, n); this.form.onsubmit = e => { e.preventDefault(); this.pass = i.value; this.ask(); }; b.append(this.form); this.list = el('ul'); b.append(this.list); this.pass = saved();
+    this.form = el('form'); const i = this.input = el('input'), n = this.note = el('p'), go = el('button', '', 'Open'); i.type = 'password'; i.placeholder = 'Pass phrase'; i.autocomplete = 'current-password'; i.setAttribute('aria-label', 'Pass phrase'); this.form.append(i, go, n); this.form.onsubmit = e => { e.preventDefault(); this.asked = true; this.pass = i.value.trim(); n.textContent = ''; this.ask(); }; b.append(this.form); this.list = el('ul'); b.append(this.list); this.pass = saved();
     b.addEventListener('keydown', e => e.stopPropagation());
   }
   ask() { if (!this.pass) return; if (!this.net.on) { this.note.textContent = 'Not connected to the server yet'; return; } this.net.tell({ t: 'admin', key: this.pass }); }

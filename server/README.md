@@ -10,7 +10,7 @@ A small Cloudflare Worker that lets everyone on the island see each other. It pa
 
 ## Looking after the island
 
-A nest whose owner has not been back for seven days comes down by itself. The gull keeps its name, chips and furniture and can build again.
+A nest whose owner has not been back for seven days comes down by itself. The gull keeps its name, chips and furniture and can build again. After thirty days away the gull is forgotten altogether, chips and all.
 
 To see and remove nests yourself, choose a pass phrase of at least eight characters and store it in Cloudflare as a secret called `ADMIN` (Workers, duby, Settings, Variables and Secrets, Add, type Secret). Never put it in this repository. Then open the island with `#admin` on the end of the address and type it in.
 
