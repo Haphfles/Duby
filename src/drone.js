@@ -24,7 +24,21 @@ export class Drone {
   under(q, vy) { const p = this.g.position, d = q.y - (p.y + TOP * .85); return !this.up && vy < 1 && hypot(q.x - p.x, q.z - p.z) < 1.15 && d < .7 && d > -.8; }
 }
 // photographs, newest first. Tap one to keep it
+// The look: soft light bleeding out of the highlights, deep teal in the shadows, warm skies, olive greens and a gentle fall-off to the corners
+const CURVE = Uint8Array.from({ length: 256 }, (_, i) => { const x = i / 255, s = x * x * (3 - 2 * x); return Math.round(9 + 240 * (x * .52 + s * .48)); });
+export function treat(src) {
+  const w = src.width, h = src.height, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h; g.drawImage(src, 0, 0);
+  const s = document.createElement('canvas'), k = s.getContext('2d'); s.width = max(1, w >> 4); s.height = max(1, h >> 4); k.drawImage(c, 0, 0, s.width, s.height); k.globalCompositeOperation = 'multiply'; k.drawImage(s, 0, 0); k.drawImage(s, 0, 0); g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = 'screen'; g.globalAlpha = .3; g.drawImage(s, 0, 0, w, h); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const im = g.getImageData(0, 0, w, h), d = im.data, X = new Float32Array(w); for (let x = 0; x < w; x++) X[x] = ((x / w - .5) * 2) ** 2;
+  for (let y = 0, i = 0; y < h; y++) { const Y = ((y / h - .5) * 2) ** 2; for (let x = 0; x < w; x++, i += 4) {
+    let r = d[i], G = d[i + 1], b = d[i + 2]; const q = (X[x] + Y) * .5, v = 1 - .3 * q * q; r = CURVE[r]; G = CURVE[G]; b = CURVE[b]; const over = G - max(r, b); if (over > 0) { r += over * .22; b -= over * .12; }
+    const l = r * .3 + G * .59 + b * .11, t = l / 255, u = 1 - t, sh = u * u * u, hi = t * t; r = l + (r - l) * 1.12 - 13 * sh + 12 * hi; G = l + (G - l) * 1.08 + 2 * sh + 4 * hi; b = l + (b - l) * 1.1 + 13 * sh - 13 * hi; d[i] = r * v; d[i + 1] = G * v; d[i + 2] = b * v; } }
+  g.putImageData(im, 0, 0); return c;
+}
 export function develop(canvas, strip) {
+  const raw = document.createElement('canvas'); raw.width = canvas.width; raw.height = canvas.height; raw.getContext('2d').drawImage(canvas, 0, 0); setTimeout(() => print(treat(raw), strip), 60);
+}
+function print(canvas, strip) {
   canvas.toBlob(b => { if (!b) return; const d = new Date(), n = v => String(v).padStart(2, '0'), name = `Dublin ${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())} ${n(d.getHours())}.${n(d.getMinutes())}.${n(d.getSeconds())}.jpg`, u = URL.createObjectURL(b), a = document.createElement('a'), i = document.createElement('img'); i.src = u; i.alt = 'Your photo'; a.href = u; a.download = name; a.dataset.tip = 'Save'; a.append(i); a.style.setProperty('--tilt', `${(Math.random() * 7 - 3.5).toFixed(1)}deg`);
     a.onclick = e => { const f = new File([b], name, { type: 'image/jpeg' }); if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) { e.preventDefault(); navigator.share({ files: [f] }).catch(() => { }); } a.classList.add('kept'); }; strip.prepend(a); while (strip.children.length > 3) { const o = strip.lastChild; URL.revokeObjectURL(o.href); o.remove(); } }, 'image/jpeg', .93);
 }

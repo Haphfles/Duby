@@ -79,7 +79,7 @@ export class Island extends DurableObject {
 
   loot = new Map(); lootN = 0;
   // what you may know about your own purse
-  mine(p) { return { carry: p.carry, stash: p.stash, bag: p.bag, hats: p.hats, hat: p.hat, hues: p.hues, hue0: p.hue0, room: p.room, perches: p.perches }; }
+  mine(p) { return { carry: p.carry, stash: p.stash, bag: p.bag, gear: p.gear ?? [], hats: p.hats, hat: p.hat, hues: p.hues, hue0: p.hue0, room: p.room, perches: p.perches }; }
   async errand(g, rule, ...args) { const r = await this.town.do(g.key, rule, ...args); if (!r) return null; g.hat = r.p.hat; this.tell(g, { t: 'purse', rule, out: r.out, p: this.mine(r.p) }); return r.out; }
   bag(n, p, by) { const id = ++this.lootN % 60000, b = { id, n, p, by }; this.loot.set(id, b); this.all({ t: 'loot', ...b }); setTimeout(() => { if (this.loot.get(id) === b) { this.loot.delete(id); this.all({ t: 'gone', id }); } }, 150000); }
   card(g) { return { id: g.id, name: g.name, hue: g.hue, hat: g.hat ?? '', k: g.key.slice(0, 12) }; }
@@ -121,7 +121,7 @@ export class Island extends DurableObject {
   }
 
   async trade(g, m, now) {
-    if (m.t === 'earn') { if (['chip', 'fish', 'perch', 'granny', 'siren'].includes(m.what)) await this.errand(g, 'earn', m.what, now, m.name); }
+    if (m.t === 'earn') { if (['chip', 'fish', 'perch', 'granny', 'siren', 'dart'].includes(m.what) && (m.what !== 'dart' || this.driver === g.id)) await this.errand(g, 'earn', m.what, now, m.name); }
     else if (m.t === 'bank') { if (g.nest) await this.errand(g, 'bank'); }
     else if (m.t === 'buy') { const o = await this.errand(g, 'buy', String(m.kind), typeof m.id === 'number' ? m.id : String(m.id), m.p); if (o?.hue !== undefined) g.hue = o.hue; if (o && !('no' in o)) this.all({ t: 'who', ...this.card(g) }); }
     else if (m.t === 'move') await this.errand(g, 'move', m.i | 0, m.p);

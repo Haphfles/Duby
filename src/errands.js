@@ -1,7 +1,7 @@
 // Honest work for a gull: walking granny across the road, and clearing the way for an ambulance
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { roads, onEdge, ground, railDist, inside, clamp, mix } from './layout.js';
+import { stations, roads, onEdge, ground, railDist, inside, clamp, mix } from './layout.js';
 const { sin, cos, PI, hypot, atan2, abs, min, max } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(h), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; }, sph = (r, x, y, z, c, sx = 1, sy = 1, sz = 1) => tint(new THREE.SphereGeometry(r, 16, 12).scale(sx, sy, sz).translate(x, y, z), c), cyl = (a, b, h, x, y, z, c, rx = 0, rz = 0) => tint(new THREE.CylinderGeometry(a, b, h, 14).rotateX(rx).rotateZ(rz).translate(x, y, z), c), box = (w, h, d, x, y, z, c) => tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
 const LINES = ['You’re very good', 'God bless you, pet', 'I knew your grandmother', 'And they say gulls are a nuisance'];
@@ -33,9 +33,28 @@ export class Siren {
     if (this.front && !this.done && this.call < 7) { this.k = min(1, this.k + dt * clamp(c.v / 5, .12, 1.2) / 16); if (this.k >= 1) { this.done = true; this.say('The ambulance made it', 'You cleared the road', 3); this.pay(); } } if (this.near < 90 && (this.wail = (this.wail ?? 0) - dt) < 0) { this.wail = .62; this.tone((this.hi = !this.hi) ? 760 : 570, clamp(1 - cars0(d), 0, 1)); }
   }
   // the place to be: a little ahead, above the bonnet, and never inside a building on a bend
-  ahead(city) { const c = this.c; let d = 8.5, x, z, h; for (; ; d -= 1.5) { x = c.x + cos(c.a) * d; z = c.z + sin(c.a) * d; h = inside(x, z) ? city.surface(x, z) : 0; if (h < c.y + 2.5 || d < 4) break; } return { x, y: max(c.y + 3.4, min(h, c.y + 2.5) + 2), z, yaw: PI / 2 - c.a, v: c.v }; }
+  ahead(city) { const c = this.c; let d = 7, x, z, h; for (; ; d -= 1.5) { x = c.x + cos(c.a) * d; z = c.z + sin(c.a) * d; h = inside(x, z) ? city.surface(x, z) : 0; if (h < c.y + 2.5 || d < 4) break; } return { x, y: max(c.y + 3.1, min(h, c.y + 2.5) + 2), z, yaw: PI / 2 - c.a, v: c.v }; }
   get close() { return !!this.on && !this.done && this.near < 30; }
   // everything in the way pulls in to the kerb
   scream() { const c = this.c, l = []; for (const q of this.cars.c) { if (q === c) continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * cos(c.a) + dz * sin(c.a), s = abs(-dx * sin(c.a) + dz * cos(c.a)); if (hypot(dx, dz) < 32 && (f > -2 || (q.e === c.e && q.d === c.d)) && s < 16) { q.shoo = 6; l.push(q.no); } } this.call = 0; return l; }
 }
 const cars0 = d => d / 90;
+
+// Now and then the DART driver needs a break. Whoever takes the controls has to stop at every station on the line, once each
+const EXCUSES = ['My tea has gone cold and I have had enough', 'I left the immersion on and have to run home', 'There is a sausage roll in Connolly with my name on it', 'I am bursting. I cannot hold it to Greystones', 'My mam is ringing and it is never a short one', 'I only meant to close my eyes for a minute'];
+export class Shift {
+  constructor(train) { this.t = train; this.st = 'rest'; this.rest = 40; this.done = new Set(); this.n = Math.floor(Math.random() * 6); this.pos = V(); this.say = this.call = this.pay = () => { }; }
+  get left() { return stations.length - this.done.size; }
+  // free: nobody else has the controls. me: you do
+  update(dt, free, me, about) {
+    const t = this.t, c = t.cars[t.dir > 0 ? 1 : 0].position; this.pos.set(c.x, c.y, c.z);
+    if (this.st === 'rest') { if (free && !me && about && (this.rest -= dt) < 0) { this.st = 'call'; this.rest = 110; this.n++; this.call(`Driver here. ${EXCUSES[this.n % EXCUSES.length]}. Can a gull take over?`); } }
+    else if (this.st === 'call') { if (me) this.begin(); else if (!free) this.off(60); else if ((this.rest -= dt) < 0) { this.off(80); this.say('The driver managed without you', '', 2); } }
+    else if (this.st === 'on') { if (!me) { this.off(70); this.say('The driver is back at the wheel', 'No stops, no chips', 2.6); return; }
+      for (let i = 0; i < stations.length; i++) { const d = (t.s - stations[i].s) * t.dir, was = this.was[i]; this.was[i] = d; if (d > 8.5 && was <= 8.5 && was > -20 && !this.done.has(i) && this.dir === t.dir) { this.off(70); this.say(`You skipped ${stations[i].name}`, 'The driver is raging. No chips for that', 3.4); return; } } this.dir = t.dir; }
+  }
+  begin() { this.st = 'on'; this.done.clear(); const i = this.t.station; if (i !== null && this.t.v < .1) this.done.add(i); this.was = stations.map(q => (this.t.s - q.s) * this.t.dir); this.dir = this.t.dir; this.say('You have the DART', `Stop at every station. ${this.left} to go`, 3.6); }
+  // the doors have closed on a stop
+  stop(i) { if (this.st !== 'on' || this.done.has(i)) return false; this.done.add(i); if (this.left) return true; this.off(150); this.say('Every station served', 'The driver owes you one', 3.4); this.pay(); return true; }
+  off(rest) { this.st = 'rest'; this.rest = rest; this.done.clear(); }
+}
