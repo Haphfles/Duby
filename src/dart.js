@@ -38,6 +38,8 @@ export class Train {
   get openSide() { let k = stations[0]; for (const t of stations) if (Math.abs(t.s - this.s) < Math.abs(k.s - this.s)) k = t; return k.d; }
   doorPoints() { const r = []; for (const o of this.cars) { o.updateMatrixWorld(); for (const l of o.leaves) if (l.z === this.openSide) r.push(V(l.x, 1.05, l.z * 1.7).applyMatrix4(o.matrixWorld)); } return r; }
   step(dt, other) {
+    // somebody else has the controls: keep up with them
+    if (this.net) { const n = this.net; n.age += dt; this.v = n.age < 3 ? n.v : Math.max(0, this.v - dt); this.s += this.v * this.dir * dt; const e = n.s + n.v * this.dir * Math.min(n.age, 3) - this.s; if (Math.abs(e) > 25) this.s += e; else this.s += e * Math.min(1, dt * 2.5); this.odo += this.v * dt; this.door = clamp(this.door + Math.sign(this.wantDoor - this.door) * Math.min(Math.abs(this.wantDoor - this.door), dt / 1.3), 0, 1); this.place(); return; }
     const lim = this.dir > 0 ? STOP_B : STOP_A; if (this.served !== undefined && Math.abs(stations[this.served].s - this.s) > 14) this.served = undefined;
     if (!this.player) {
       if (this.v < .05 && this.dwell > 0) { this.dwell -= dt * (this.hold ? .35 : 1); this.v = 0; const st = this.station; this.wantDoor = st !== null && this.dwell > 2.4 && this.dwell < 8.4 ? 1 : 0; if (this.dwell <= 0) { this.at = null; const end = this.dir > 0 ? stations.length - 1 : 0; if (st === end) this.dir *= -1; this.next = this.ahead2(); } }
