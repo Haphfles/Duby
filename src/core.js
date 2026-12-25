@@ -22,12 +22,17 @@ const aoQ = new FullScreenQuad(new THREE.ShaderMaterial({ depthTest: false, dept
 const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, s: { value: null }, d: { value: null }, ao: { value: null }, nf: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2() }, night: G.night }, vertexShader: VS,
   fragmentShader: `varying vec2 u; uniform sampler2D s,d,ao; uniform vec2 nf,res; uniform float night; float Z(vec2 q){ float z=texture2D(d,q).r*2.-1.; return 2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x)); }
   void main(){ float a=0.,w=0.,z=Z(u); vec2 e=1./res; for(int i=-1;i<3;i++) for(int j=-1;j<3;j++){ vec2 o=(vec2(i,j)-.5)*e*2.; float k=exp(-abs(Z(u+o)-z)*.6); a+=texture2D(ao,u+o).r*k; w+=k; } a=w>0.?a/w:1.; gl_FragColor=vec4(texture2D(s,u).rgb*mix(mix(vec3(.26,.20,.26),vec3(.12,.12,.22),night),vec3(1.),a),1.); }` });
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, asp: { value: 1 }, ex: { value: 1 }, night: G.night }, vertexShader: VS,
-  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float t,asp,ex,night; float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, asp: { value: 1 }, ex: { value: 1 }, rush: { value: 0 }, way: { value: new THREE.Vector2(.5, .5) }, night: G.night }, vertexShader: VS,
+  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float t,asp,ex,night,rush; uniform vec2 way; float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     vec3 curve(vec3 x){ x=max(vec3(0),x); vec3 l=x; vec3 hi=1.-exp(-(x-.55)*1.55)*.45; return mix(l,hi,step(.55,x)); }
-    void main(){ vec2 d=u-.5; vec3 c=texture2D(tDiffuse,u).rgb*ex; float l=dot(c,vec3(.21,.72,.07)); c=mix(vec3(l),c,mix(1.10,1.02,night)); c=curve(c); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.16); c*=1.-dot(d*vec2(asp,1.),d*vec2(asp,1.))*.16; c+=(h(gl_FragCoord.xy*1.3+fract(t)*91.)-.5)*.016; gl_FragColor=vec4(c,1.); }` });
+    void main(){ vec2 d=u-.5; vec3 c=texture2D(tDiffuse,u).rgb;
+      // speed: the edges streak away from where you are heading, the bird itself stays sharp
+      if(rush>.004){ float m=smoothstep(.17,.62,length((u-vec2(.5,.45))*vec2(min(asp,1.5),1.))); if(m>.001){ vec2 v=(way-u)*rush*m*.1; float w=1.,j=h(gl_FragCoord.xy)*.6; for(int i=1;i<14;i++){ float f=(float(i)-j)/13.; float k=1.-f*.55; c+=texture2D(tDiffuse,u+v*f).rgb*k; w+=k; } c/=w; } }
+      c*=ex; float l=dot(c,vec3(.21,.72,.07)); c=mix(vec3(l),c,mix(1.10,1.02,night)); c=curve(c); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.16); c*=1.-dot(d*vec2(asp,1.),d*vec2(asp,1.))*.16; c+=(h(gl_FragCoord.xy*1.3+fract(t)*91.)-.5)*.016; gl_FragColor=vec4(c,1.); }` });
 lens.uniforms.s.value = RTS.texture; lens.uniforms.d.value = RTS.depthTexture; lens.uniforms.ao.value = RTA.texture; lens.uniforms.night = grade.uniforms.night = G.night; // the passes copy their inputs, so link these by hand
 const comp = new EffectComposer(R, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false })), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .2, .7, 1.1); comp.addPass(lens); comp.addPass(bloom); comp.addPass(grade);
+// how fast it feels, 0 to 1, and where on the screen you are going
+export const rush = { k: 0, x: .5, y: .5 };
 export let quality = dev?.dpr ?? Math.min(devicePixelRatio, 1.6); export const sizers = []; export const focus = { rad: 5 };
 export function setQuality(q) { quality = q; size(); }
 export function size() { const w = innerWidth, h = innerHeight, W = Math.round(w * quality), H = Math.round(h * quality); R.setPixelRatio(quality); R.setSize(w, h, false); comp.setPixelRatio(quality); comp.setSize(w, h); RTS.setSize(W, H); RTA.setSize(W >> 1, H >> 1); aoU.res.value.set(W, H); lens.uniforms.res.value.set(W, H); G.res.value.set(W, H); cam.aspect = w / h; grade.uniforms.asp.value = w / h; for (const f of sizers) f(W, H); }
@@ -52,5 +57,5 @@ export function update(dt, T) {
 let stageOn = scene; export const stage = s => { stageOn = s ?? scene; sTick = 0; };
 export function draw(dt, T) {
   const home = stageOn !== scene; if (home) { stageOn.environment = scene.environment; stageOn.environmentIntensity = .12; R.shadowMap.needsUpdate = true; } else shadows(); R.setRenderTarget(RTS); R.render(stageOn, cam); aoU.ip.value.copy(cam.projectionMatrixInverse); aoU.pr.value.copy(cam.projectionMatrix); aoU.rad.value = focus.rad; R.setRenderTarget(RTA); aoQ.render(R); R.setRenderTarget(null);
-  const U = lens.uniforms; U.nf.value.set(cam.near, cam.far); grade.uniforms.t.value = T % 10; grade.uniforms.ex.value = home ? 1.05 : cur.ex; bloom.strength = mix(.12, .34, cur.night); bloom.threshold = mix(1.25, .7, cur.night); comp.render(dt);
+  const U = lens.uniforms; U.nf.value.set(cam.near, cam.far); grade.uniforms.t.value = T % 10; grade.uniforms.rush.value = home ? 0 : rush.k; grade.uniforms.way.value.set(rush.x, rush.y); grade.uniforms.ex.value = home ? 1.05 : cur.ex; bloom.strength = mix(.12, .34, cur.night); bloom.threshold = mix(1.25, .7, cur.night); comp.render(dt);
 }
