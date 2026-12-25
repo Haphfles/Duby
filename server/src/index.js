@@ -59,6 +59,10 @@ export class Town extends DurableObject {
   sweep() { this.sql.exec('DELETE FROM gulls WHERE seen < ?', Date.now() - MONTH); for (const r of this.sql.exec('SELECT * FROM gulls WHERE x IS NOT NULL AND seen < ?', Date.now() - WEEK).toArray()) this.fell(r); }
   fell(r) { const p = this.purse(r); p.lost = 1; this.keep(r.id, p); this.sql.exec('UPDATE gulls SET x = NULL, y = NULL, z = NULL, a = NULL, spot = NULL WHERE id = ?', r.id); }
   lost(id) { const r = this.row(id), p = this.purse(r); if (!p.lost) return false; delete p.lost; this.keep(id, p); return true; }
+  // friends: both have to want it, and either can end it
+  befriend(a, b) { const A = this.row(a), B = this.row(b); if (!A || !B || a === b) return false; for (const [r, k] of [[A, b.slice(0, 12)], [B, a.slice(0, 12)]]) { const p = this.purse(r); p.pals = [...(p.pals ?? []).filter(q => q !== k), k].slice(-60); this.keep(r.id, p); } return true; }
+  unfriend(a, k) { const A = this.row(a), B = this.find(k); for (const [r, q] of [[A, k], [B, a.slice(0, 12)]]) if (r) { const p = this.purse(r); p.pals = (p.pals ?? []).filter(o => o !== q); this.keep(r.id, p); } return B?.id ?? null; }
+  pals(id) { const r = this.row(id); return r ? (this.purse(r).pals ?? []).map(k => this.find(k)).filter(Boolean).map(o => ({ k: o.id.slice(0, 12), name: o.name, hue: o.hue })) : []; }
   // for whoever looks after the island
   survey() { return this.sql.exec('SELECT * FROM gulls WHERE x IS NOT NULL ORDER BY seen DESC LIMIT 300').toArray().map(r => ({ k: r.id.slice(0, 12), name: r.name, hue: r.hue, p: [r.x, r.y, r.z, r.a], seen: r.seen, stash: this.purse(r).stash })); }
   raze(k) { const r = this.find(k); if (!r || r.x === null) return false; this.fell(r); return true; }
@@ -80,7 +84,7 @@ export class Island extends DurableObject {
     const bye = () => this.leave(g);
     mine.addEventListener('message', e => { try { this.hear(g, e.data); } catch { /* nonsense is ignored */ } }); mine.addEventListener('close', bye); mine.addEventListener('error', bye);
     this.elect(); this.burn();
-    this.tell(g, { t: 'hi', id, here: [...this.gulls.values()].filter(o => o !== g).map(o => ({ id: o.id, name: o.name, hue: o.hue, hat: o.hat, fit: o.fit })), host: this.host, driver: this.driver, pilot: this.pilot, santa: this.santa, drone: this.drone, fire: this.embers() });
+    this.tell(g, { t: 'hi', id, here: [...this.gulls.values()].filter(o => o !== g).map(o => ({ id: o.id, name: o.name, hue: o.hue, hat: o.hat, fit: o.fit, k: o.key?.slice(0, 12) })), host: this.host, driver: this.driver, pilot: this.pilot, santa: this.santa, drone: this.drone, fire: this.embers() });
     const old = [...this.gulls.values()].filter(o => o !== g && o.state); if (old.length) this.push(g, this.pack(old));
     this.all({ t: 'in', id }, id);
     return new Response(null, { status: 101, webSocket: theirs });
@@ -95,7 +99,7 @@ export class Island extends DurableObject {
   async meet(g, key) {
     if (!/^[\w-]{16,64}$/.test(key)) return; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))), id = [...d].map(b => b.toString(16).padStart(2, '0')).join(''); await this.town.who(id); const nests = await this.town.nests(), r = await this.town.row(id), lost = await this.town.lost(id), news = await this.town.news(id), purse = (await this.town.do(id, 'pick', 0)).p;
     if (this.gulls.get(g.id) !== g) return; g.key = id; g.name = r.name; g.hue = r.hue; g.hat = purse.hat; g.fit = rules.fit(purse); g.nest = r.x === null ? null : [r.x, r.y, r.z, r.a]; g.spot = r.spot;
-    this.tell(g, { t: 'you', ...this.card(g), nest: g.nest, nests, purse: this.mine(purse), news, lost, loot: [...this.loot.values()] }); this.all({ t: 'who', ...this.card(g) }, g.id);
+    this.tell(g, { t: 'you', ...this.card(g), nest: g.nest, nests, pals: await this.town.pals(id), purse: this.mine(purse), news, lost, loot: [...this.loot.values()] }); this.all({ t: 'who', ...this.card(g) }, g.id);
   }
 
   leave(g) { if (this.gulls.get(g.id) !== g) return; this.gulls.delete(g.id); this.dirty.delete(g.id); if (this.driver === g.id) this.driver = 0; if (this.pilot === g.id) this.pilot = 0; if (this.santa === g.id) this.santa = 0; this.all({ t: 'out', id: g.id }); this.elect(true); }
@@ -127,6 +131,8 @@ export class Island extends DurableObject {
     else if (m.t === 'reins') { if (m.on ? !this.santa : this.santa === g.id) this.santa = m.on ? g.id : 0; this.roles(); }
     else if (m.t === 'gift') { if (this.santa === g.id) this.all({ t: 'gift' }, g.id); }
     else if (m.t === 'q') this.all({ t: 'q', id: g.id }, g.id);
+    else if (m.t === 'say') { const i = m.i | 0; if (i < 0 || i > 5 || now - (g.spoke ?? 0) < 700) return; g.spoke = now; this.all({ t: 'say', id: g.id, i }, g.id); }
+    else if (m.t === 'pal' || m.t === 'unpal') this.pal(g, m, now).catch(() => { });
     else if (m.t === 'p') this.all({ t: 'p', id: g.id, s: Math.min(1.2, Math.max(.2, +m.s || .6)), h: m.h ? 1 : 0 }, g.id);
     else if (m.t === 'g') { const o = this.gulls.get(m.to); if (o && o !== g) { this.all({ t: 'g', id: g.id, to: o.id }, g.id); if (o.key && o.state && o.state[0] === 0 && now - (o.shook ?? 0) > 6000) { o.shook = now; const v = new DataView(o.state.buffer, o.state.byteOffset), p = [1, 3, 5].map(i => v.getInt16(i) / 64); this.town.do(o.key, 'spill', 4).then(r => { if (!r?.out) return; this.tell(o, { t: 'purse', rule: 'spill', out: { spilt: r.out }, p: this.mine(r.p) }); this.bag(r.out, p, o.id); }); } } }
     else if (g.key && g.state) this.trade(g, m, now).catch(() => { });
@@ -139,6 +145,14 @@ export class Island extends DurableObject {
     if (m.t === 'admin') { if (now - (g.tried ?? 0) < 1500 || (g.tries ?? 0) > 6) return this.tell(g, { t: 'admin', no: (g.tries ?? 0) > 6 ? 'Too many tries. Reload and try again' : 'One moment, then try again' }); g.tried = now; const want = this.phrase(); if (want === null) return this.tell(g, { t: 'admin', no: 'The server has no variable called ADMIN' }); if (want.length < 8) return this.tell(g, { t: 'admin', no: 'ADMIN is there, but shorter than 8 characters' }); const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), a = await h(String(m.key ?? '').trim()), b = await h(want); let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; if (d) { g.tries = (g.tries ?? 0) + 1; return this.tell(g, { t: 'admin', no: 'That is not it' }); } g.keeper = true; }
     if (!g.keeper) return; if (m.t === 'raze') { const k = String(m.k); if (await this.town.raze(k)) { for (const o of this.gulls.values()) if (o.key?.startsWith(k)) { o.nest = null; await this.town.lost(o.key); } this.all({ t: 'fell', k }); } }
     this.tell(g, { t: 'admin', nests: await this.town.survey() });
+  }
+
+  async pal(g, m, now) {
+    if (!g.key) return; const list = async o => this.tell(o, { t: 'pals', pals: await this.town.pals(o.key) });
+    if (m.t === 'unpal') { const k = String(m.k); if (!/^[0-9a-f]{12}$/.test(k)) return; const id = await this.town.unfriend(g.key, k); await list(g); const o = id && [...this.gulls.values()].find(o => o.key === id); if (o) await list(o); return; }
+    const o = this.gulls.get(m.to); if (!o?.key || o.key === g.key) return; g.asks ??= new Map(); const back = now - (o.asks?.get(g.key) ?? 0) < 6e4;
+    if (back) { o.asks.delete(g.key); g.asks.delete(o.key); if (await this.town.befriend(g.key, o.key)) for (const [a, b] of [[g, o], [o, g]]) { await list(a); this.tell(a, { t: 'pal', id: b.id, yes: 1 }); } return; }
+    if (now - (g.asks.get(o.key) ?? 0) < 8000) return; g.asks.set(o.key, now); this.tell(o, { t: 'pal', id: g.id });
   }
 
   async trade(g, m, now) {

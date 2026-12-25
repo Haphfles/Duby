@@ -1,0 +1,41 @@
+// The map: a round one, for a round island. Places worth finding, homes still going, your own, and your friends'.
+// Nobody else's nest is on it. Pick a mark and it is pointed out to you as you fly
+import { sdf, river, ground, rail, railAt, stations, roads, CX, CZ, RAD, clamp } from './layout.js';
+import { HUES } from './net.js';
+const { sin, cos, PI, hypot, atan2, max, min } = Math, NS = 'viewBox="0 0 24 24" aria-hidden="true"', $ = id => document.getElementById(id);
+export const ICONS = {
+  hat: 'M4 15.500c1.500-1 4-1.700 8-1.700s6.500.7 8 1.700M7 14V9.500a5 5 0 0 1 10 0V14M3 17.500c2-1.500 5-2.200 9-2.200s7 .7 9 2.200', shirt: 'M8.500 4 3 7l1.800 4.500L7 10.600V20h10v-9.400l2.200.9L21 7l-5.500-3a3.500 3.500 0 0 1-7 0Z', needle: 'M20 4 14.500 9.500M12 7l5 5-6.500 6.500H5.500v-5ZM5.500 18.500 3 21M10 12.500l1.500 1.500', fire: 'M12.500 2.500c.3 3.200 5 5 5 10.200a5.500 5.500 0 0 1-11 0c0-2.400 1.200-3.600 2.200-4.900.4 1.400 1 2.100 1.800 2.400-.3-2.700.2-5.600 2-7.700ZM12 18c-1.500 0-2.400-1-2.400-2.200 0-1.300 1.200-1.900 2.400-3.400 1.200 1.500 2.400 2.100 2.400 3.400C14.400 17 13.500 18 12 18ZM5 21.500l14-2.500M5 19l14 2.500', drone: 'M5 6l4.200 3.700M19 6l-4.200 3.700M5 18l4.200-3.700M19 18l-4.200-3.700M9 9.700h6v4.800H9ZM5 3.500a2.500 2.500 0 1 0 .01 0M19 3.500a2.500 2.500 0 1 0 .01 0M5 15.500a2.500 2.500 0 1 0 .01 0M19 15.500a2.500 2.500 0 1 0 .01 0',
+  home: 'M3.500 11.500 12 4.500l8.500 7M6 10v9h12v-9M10 19v-5h4v5', free: 'M3.500 11.500 12 4.500l8.500 7M6 10v9h12v-9M12 12.200v4M10 14.200h4',
+};
+export class Chart {
+  constructor(w) {
+    Object.assign(this, w); this.open = false; this.guide = null; const b = this.el = document.createElement('div'); b.id = 'map'; b.hidden = true; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Map of the island'); b.innerHTML = `<div id="disc"><canvas></canvas><div id="marks"></div></div><div id="mfoot" role="status"></div><button id="mx" class="ic" aria-label="Close the map"><svg ${NS}><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; document.body.append(b);
+    this.marks = b.querySelector('#marks'); this.foot = b.querySelector('#mfoot'); b.querySelector('#mx').onclick = () => this.hide(); b.addEventListener('pointerdown', e => { if (e.target === b) this.hide(); }); const g = this.pin = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.id = 'wmk'; g.setAttribute('class', 'pin'); g.setAttribute('viewBox', '0 0 24 24'); g.toggleAttribute('hidden', true); $('smk').after(g); this.far = document.createElement('i'); this.far.id = 'wfar'; this.far.hidden = true; $('smk').after(this.far);
+  }
+  // x runs north and z runs east, so this is Dublin the way it is on any map
+  xy(x, z) { return [50 + (z - CZ) / RAD * 50, 50 - (x - CX) / RAD * 50]; }
+  paint() {
+    if (this.done) return; this.done = 1; const c = this.el.querySelector('canvas'), N = c.width = c.height = 1100, g = c.getContext('2d'), P = (x, z) => { const [a, b] = this.xy(x, z); return [a / 100 * N, b / 100 * N]; }, im = g.createImageData(N, N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const z = CZ + (i / N * 2 - 1) * RAD, x = CX - (j / N * 2 - 1) * RAD, e = hypot(x - CX, z - CZ); if (e > RAD) continue; const d = sdf(x, z), k = (j * N + i) * 4; let v = 0, a = 0; if (d > 0 && river(x, z) > 0) { const y = ground(x, z), l = y / 7, f = Math.abs(l - Math.round(l)) * 7, s = hypot(ground(x + .4, z) - ground(x - .4, z), ground(x, z + .4) - ground(x, z - .4)) / .8 + .02; a = 34 + min(26, y * .55); if (y > 5 && f / s < .32) a += 30; if (d < .5) a = 150; } else a = 7 + max(0, 5 + d * .16); im.data.set([255, 255, 255, a], k); }
+    g.putImageData(im, 0, 0); g.lineJoin = g.lineCap = 'round'; const line = (p, w, k) => { g.lineWidth = w; g.strokeStyle = k; g.beginPath(); p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](...P(x, z))); g.stroke(); };
+    for (const e of roads.edges) line(e.p.map(q => [q.x, q.z]), e.kind === 'city' ? 3.4 : 2.2, 'rgba(255,255,255,.2)'); const R = [], o = {}; for (let s = 0; s <= rail.len; s += 2) { railAt(s, 0, o); R.push([o.x, o.z]); } line(R, 7, '#c5d43c'); for (const s of stations) { railAt(s.s, 0, o); const [a, b] = P(o.x, o.z); g.fillStyle = '#0d2028'; g.strokeStyle = '#c5d43c'; g.lineWidth = 4; g.beginPath(); g.arc(a, b, 8, 0, 7); g.fill(); g.stroke(); }
+  }
+  toggle() { this.open ? this.hide() : this.show(); }
+  show() { this.paint(); this.open = true; this.sel = null; this.el.hidden = false; document.body.classList.add('mapping'); this.opened?.(); this.draw(); }
+  hide() { if (!this.open) return; this.open = false; this.el.hidden = true; document.body.classList.remove('mapping'); this.closed?.(); }
+  draw() {
+    const L = this.places().map(o => ({ ...o, at: this.xy(o.p.x, o.p.z) })).filter(o => hypot(o.at[0] - 50, o.at[1] - 50) < 49); for (const o of L) o.to = [...o.at]; const px = this.el.querySelector('#disc').clientWidth || 600, gap = 34 / px * 100, big = L.filter(o => o.icon);
+    // marks that would sit on top of each other step aside
+    for (let n = 0; n < 60; n++) for (let i = 0; i < big.length; i++) for (let j = 0; j < i; j++) { const a = big[i].to, b = big[j].to, dx = a[0] - b[0] || .01, dy = a[1] - b[1] || .01, d = hypot(dx, dy); if (d < gap) { const k = (gap - d) / d * .5; a[0] += dx * k; a[1] += dy * k; b[0] -= dx * k; b[1] -= dy * k; } }
+    this.marks.replaceChildren(...L.map(o => { const b = document.createElement('button'); b.className = 'mark ' + o.kind + (this.sel === o.id ? ' sel' : '') + (this.guide?.id === o.id ? ' guide' : ''); b.style.left = o.to[0] + '%'; b.style.top = o.to[1] + '%'; if (o.hue !== undefined) b.style.setProperty('--c', HUES[o.hue]); if (o.icon) b.innerHTML = `<svg ${NS}><path d="${o.icon}"/></svg>`; else if (o.kind === 'you') b.innerHTML = `<svg ${NS} style="transform:rotate(${(PI / 2 - o.yaw).toFixed(3)}rad)"><path d="M12 3 19 20l-7-4-7 4Z"/></svg>`; b.setAttribute('aria-label', o.name); b.onpointerenter = () => { if (!this.sel) this.say(o, true); }; b.onpointerleave = () => { if (!this.sel) this.say(null); }; b.onclick = () => { if (o.kind === 'you') return; this.sel = this.sel === o.id ? null : o.id; this.draw(); }; return b; })); this.say(L.find(o => o.id === this.sel) ?? null);
+  }
+  say(o, peek) {
+    const f = this.foot; f.replaceChildren(); if (!o) { const e = document.createElement('span'); e.className = 'tip'; e.textContent = this.tip(); f.append(e); return; } const n = document.createElement('b'), s = document.createElement('span'); n.textContent = o.name; s.textContent = o.note ?? ''; f.append(n, s); if (peek || o.kind === 'you') return;
+    const go = document.createElement('button'), on = this.guide?.id === o.id; go.className = 'go'; go.textContent = on ? 'Stop guiding me' : 'Show me the way'; go.onclick = () => { if (on) { this.guide = null; this.draw(); } else { this.guide = o; this.hide(); this.off?.(); } }; f.append(go); if (o.drop) { const x = document.createElement('button'); x.className = 'un'; x.textContent = 'Stop being friends'; x.onclick = () => { if (x.dataset.sure) { o.drop(); this.sel = null; this.draw(); } else { x.dataset.sure = 1; x.textContent = 'Sure?'; } }; f.append(x); }
+  }
+  // the mark you are following, at the edge of the view if it is behind you
+  follow(cam, P, pos, show) {
+    const o = this.guide, m = this.pin, t = this.far; if (this.open && (this.tick = (this.tick ?? 0) + 1) % 30 === 0 && !this.sel && !this.marks.matches(':hover')) this.draw(); const on = !!o && show; m.toggleAttribute('hidden', !on); t.hidden = !on; if (!on) return; if (m.o !== o) { m.o = o; m.innerHTML = `<path d="${o.icon ?? ICONS.home}"/>`; } const p = o.p, d = hypot(p.x - pos.x, p.z - pos.z, (p.y - pos.y) * .5); if (d < (o.near ?? 9)) { this.guide = null; this.there?.(o); return; }
+    P.set(p.x, p.y + 4, p.z).project(cam); let x = P.x, y = P.y; const back = P.z > 1; if (back) { x = -x; y = -1; } const k = max(Math.abs(x) / .88, Math.abs(y) / .8, back ? 1.001 : 0); if (k > 1) { x /= k; y /= k; } const T = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px)`; m.style.transform = T; t.style.transform = `translate(-50%,8px) ${T}`; const s = `${Math.round(d)} m`; if (t.textContent !== s) t.textContent = s;
+  }
+}
