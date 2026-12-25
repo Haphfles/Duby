@@ -68,7 +68,7 @@ export class Town extends DurableObject {
 export class Island extends DurableObject {
   builds = new Map(); get town() { return this.env.TOWN.get(this.env.TOWN.idFromName('dublin')); }
   gulls = new Map(); // seat number -> { ws, state, phone, asleep, ... }
-  host = 0; driver = 0; pilot = 0; drone = null; fire = { k: 1, out: 0, at: Date.now() }; last = 0; timer = 0; dirty = new Set();
+  host = 0; driver = 0; pilot = 0; santa = 0; drone = null; fire = { k: 1, out: 0, at: Date.now() }; last = 0; timer = 0; dirty = new Set();
 
   fetch(req) {
     const ip = req.headers.get('CF-Connecting-IP') ?? '';
@@ -80,7 +80,7 @@ export class Island extends DurableObject {
     const bye = () => this.leave(g);
     mine.addEventListener('message', e => { try { this.hear(g, e.data); } catch { /* nonsense is ignored */ } }); mine.addEventListener('close', bye); mine.addEventListener('error', bye);
     this.elect(); this.burn();
-    this.tell(g, { t: 'hi', id, here: [...this.gulls.values()].filter(o => o !== g).map(o => ({ id: o.id, name: o.name, hue: o.hue, hat: o.hat })), host: this.host, driver: this.driver, pilot: this.pilot, drone: this.drone, fire: this.embers() });
+    this.tell(g, { t: 'hi', id, here: [...this.gulls.values()].filter(o => o !== g).map(o => ({ id: o.id, name: o.name, hue: o.hue, hat: o.hat })), host: this.host, driver: this.driver, pilot: this.pilot, santa: this.santa, drone: this.drone, fire: this.embers() });
     const old = [...this.gulls.values()].filter(o => o !== g && o.state); if (old.length) this.push(g, this.pack(old));
     this.all({ t: 'in', id }, id);
     return new Response(null, { status: 101, webSocket: theirs });
@@ -98,10 +98,10 @@ export class Island extends DurableObject {
     this.tell(g, { t: 'you', ...this.card(g), nest: g.nest, nests, purse: this.mine(purse), news, lost, loot: [...this.loot.values()] }); this.all({ t: 'who', ...this.card(g) }, g.id);
   }
 
-  leave(g) { if (this.gulls.get(g.id) !== g) return; this.gulls.delete(g.id); this.dirty.delete(g.id); if (this.driver === g.id) this.driver = 0; if (this.pilot === g.id) this.pilot = 0; this.all({ t: 'out', id: g.id }); this.elect(true); }
+  leave(g) { if (this.gulls.get(g.id) !== g) return; this.gulls.delete(g.id); this.dirty.delete(g.id); if (this.driver === g.id) this.driver = 0; if (this.pilot === g.id) this.pilot = 0; if (this.santa === g.id) this.santa = 0; this.all({ t: 'out', id: g.id }); this.elect(true); }
   // one browser runs the traffic and the timetable for everybody: a computer if there is one, whoever has been here longest
   elect(force) { const up = [...this.gulls.values()].filter(g => !g.asleep), now = this.gulls.get(this.host); if (now && !now.asleep && !(now.phone && up.some(g => !g.phone)) && !force) return; const best = now && !now.asleep && !now.phone ? now : up.sort((a, b) => a.phone - b.phone || a.since - b.since)[0]; this.host = best?.id ?? 0; this.roles(); }
-  roles() { this.all({ t: 'r', host: this.host, driver: this.driver, pilot: this.pilot }); }
+  roles() { this.all({ t: 'r', host: this.host, driver: this.driver, pilot: this.pilot, santa: this.santa }); }
 
   hear(g, d) {
     const now = Date.now(); if (now - g.sec > 1000) { g.sec = now; g.n = 0; } if (++g.n > 90) { if (g.n > 400) g.ws.close(1008, 'Too much squawking'); return; }
@@ -124,6 +124,8 @@ export class Island extends DurableObject {
     else if (m.t === 'pilot') { if (m.on ? !this.pilot : this.pilot === g.id) { this.pilot = m.on ? g.id : 0; if (!m.on && Array.isArray(m.p) && m.p.length === 4 && m.p.every(v => Number.isFinite(v) && Math.abs(v) < 700)) { this.drone = m.p; this.all({ t: 'drone', p: m.p }, g.id); } } this.roles(); }
     else if (m.t === 'f') { this.burn(); const f = this.fire; if (f.out) return; f.k -= Math.min(.6, Math.max(0, +m.n || 0)); const by = f.k <= 0 ? g.id : 0; if (by) { f.k = 0; f.out = now + 80000; if (g.key) this.errand(g, 'earn', 'fire', now); } this.all({ t: 'f', ...this.embers(), by }); }
     else if (m.t === 'admin' || m.t === 'raze') this.keeper(g, m, now).catch(() => { });
+    else if (m.t === 'reins') { if (m.on ? !this.santa : this.santa === g.id) this.santa = m.on ? g.id : 0; this.roles(); }
+    else if (m.t === 'gift') { if (this.santa === g.id) this.all({ t: 'gift' }, g.id); }
     else if (m.t === 'q') this.all({ t: 'q', id: g.id }, g.id);
     else if (m.t === 'p') this.all({ t: 'p', id: g.id, s: Math.min(1.2, Math.max(.2, +m.s || .6)), h: m.h ? 1 : 0 }, g.id);
     else if (m.t === 'g') { const o = this.gulls.get(m.to); if (o && o !== g) { this.all({ t: 'g', id: g.id, to: o.id }, g.id); if (o.key && o.state && o.state[0] === 0 && now - (o.shook ?? 0) > 6000) { o.shook = now; const v = new DataView(o.state.buffer, o.state.byteOffset), p = [1, 3, 5].map(i => v.getInt16(i) / 64); this.town.do(o.key, 'spill', 4).then(r => { if (!r?.out) return; this.tell(o, { t: 'purse', rule: 'spill', out: { spilt: r.out }, p: this.mine(r.p) }); this.bag(r.out, p, o.id); }); } } }
@@ -140,7 +142,7 @@ export class Island extends DurableObject {
   }
 
   async trade(g, m, now) {
-    if (m.t === 'earn') { if (['chip', 'fish', 'perch', 'granny', 'siren', 'dart'].includes(m.what) && (m.what !== 'dart' || this.driver === g.id)) await this.errand(g, 'earn', m.what, now, m.name); }
+    if (m.t === 'earn') { if (['chip', 'fish', 'perch', 'granny', 'siren', 'dart', 'gift', 'santa'].includes(m.what) && (m.what !== 'dart' || this.driver === g.id) && (!['gift', 'santa'].includes(m.what) || this.santa === g.id)) await this.errand(g, 'earn', m.what, now, m.name); }
     else if (m.t === 'bank') { if (g.nest) await this.errand(g, 'bank'); }
     else if (m.t === 'buy') { const o = await this.errand(g, 'buy', String(m.kind), typeof m.id === 'number' ? m.id : String(m.id), m.p); if (o?.hue !== undefined) g.hue = o.hue; if (o && !('no' in o)) this.all({ t: 'who', ...this.card(g) }); }
     else if (m.t === 'gather') await this.errand(g, 'gather', m.n | 0, now);

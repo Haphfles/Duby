@@ -62,7 +62,7 @@ function house(x, z, rot, w, d, type) { // front faces +z turned by rot
   const sl = pick(type === 'semi' ? TILES : SLATE);
   if (type === 'georgian') { box(m, x, g + H, z, w, .9, d, rot, k, .4); box('stone', x, g + H + .75, z, w + .16, .2, d + .16, rot, trim); gable(x, g + H + .5, z, w - .6, d - 1.4, 1.7, rot, sl, k, m, 0); roof(x, z, w, d, rot, g + H + .95, 1.1); }
   else { const rh = type === 'cottage' ? 2.2 : d * .34; gable(x, g + H, z, w + (type === 'semi' ? .5 : 0), d, rh, rot, sl, k, m); roof(x, z, w, d + .4, rot, g + H, rh); if (type === 'pastel') box('stone', x, g + H - .22, z, w, .24, d + .3, rot, trim, .3, 'ns'); }
-  for (const s of type === 'semi' ? [1] : [1, -1]) if (rnd() < .72) { const [a, b] = off(s * (w / 2 - .5), 0), ch = type === 'georgian' ? 2.6 : d * .34 + 1; box(m === 'brick' ? 'brick' : 'plaster', a, g + H, b, .8, ch, 1.8, rot, k.clone().multiplyScalar(.9), .4); for (let i = -1; i < 2; i++) { const [p, q] = [a - sin(rot) * i * .5, b + cos(rot) * i * .5]; box('stone', p, g + H + ch, q, .24, .5, .24, rot, col('#c07a4e')); } }
+  for (const s of type === 'semi' ? [1] : [1, -1]) if (rnd() < .72) { const [a, b] = off(s * (w / 2 - .5), 0), ch = type === 'georgian' ? 2.6 : d * .34 + 1; box(m === 'brick' ? 'brick' : 'plaster', a, g + H, b, .8, ch, 1.8, rot, k.clone().multiplyScalar(.9), .4); pots.push(kx(a, g + H + ch + .5, b)); for (let i = -1; i < 2; i++) { const [p, q] = [a - sin(rot) * i * .5, b + cos(rot) * i * .5]; box('stone', p, g + H + ch, q, .24, .5, .24, rot, col('#c07a4e')); } }
   // openings
   const n = w > 7.4 ? 3 : 2, shop = type === 'pub', door = pick(DOORS), side = rnd() < .5 ? 1 : -1;
   for (let f = 0; f < fl; f++) { const wh = type === 'georgian' ? [2, 2.2, 1.75, 1.25][f] : type === 'cottage' ? 1.2 : 1.55, y = g + f * fh + (type === 'georgian' ? .75 : .9);
@@ -108,7 +108,7 @@ function railway() {
     st.boards = [-12.5, 12.5].map(t => { const c = railAt(st.s + t, d * (ed + 3.42)); return { x: c.x, y: c.y + .75, z: c.z, r: atan2(c.tz, c.tx), d }; }); }
 }
 
-const vents = [], beams = [], pasture = [], boulders = [];
+const pots = [], vents = [], beams = [], pasture = [], boulders = [];
 const hut = (x, z, rot, w, d, type, k = .78) => { small(x, z, k, () => house(x, z, rot, w, d, type)); const n = [-sin(rot), cos(rot)]; mark(x, z, w * k + 1.2, d * k + 1.2, rot, 2); if (rnd() < .5) lamp(x + n[0] * d * .55, z + n[1] * d * .55, 9, [1, .68, .36], .9); };
 function row(x, z, rot, n, w, type, k = .78, d = 9) { for (let i = 0; i < n; i++) { const t = (i - (n - 1) / 2) * w * k; hut(x + cos(rot) * t, z + sin(rot) * t, rot, w, d, Array.isArray(type) ? type[i % type.length] : type, k); } }
 function landmarks() {
@@ -271,7 +271,7 @@ for (const e of L.roads.edges) line(e.p.map(q => [q.x, q.z]), e.w + (e.kind === 
   for (const s of stations) { const t = tex(canvas(1024, 256, g => { g.fillStyle = '#fdfbf4'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#0f6b46'; g.beginPath(); g.roundRect(10, 10, 1004, 236, 26); g.fill(); g.textAlign = 'center'; g.fillStyle = '#ffe27a'; g.font = 'italic 600 72px "Overpass",Arial'; g.fillText(s.ga, 512, 100, 950); g.fillStyle = '#fff'; g.font = '800 104px "Overpass",Arial'; g.fillText(s.name, 512, 208, 950); }), true, false), m = sky.haze(new THREE.MeshStandardMaterial({ map: t, roughness: .5 }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*night*.55;\n#include <opaque_fragment>'); }); for (const b of s.boards) for (const f of [0, PI]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), m), r = -b.r + f; o.position.set(b.x + sin(r) * .05, b.y + 2.1, b.z + cos(r) * .05); o.rotation.y = r; root.add(o); } }
 
 
-  return { root, surface, beams: beamO, vents, lawn, mills, pasture, posts, trees, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
+  return { root, surface, beams: beamO, vents, pots, lawn, mills, pasture, posts, trees, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
 }
 
 // ---- things the bay has swallowed
