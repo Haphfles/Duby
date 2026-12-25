@@ -19,7 +19,8 @@ function proper(raw) {
 
 export default {
   async fetch(req, env) {
-    if (new URL(req.url).pathname !== '/fly') return new Response('The gulls are out. Join them from the island.\n');
+    const { pathname } = new URL(req.url); if (pathname === '/here.svg') return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>', { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' } }); // the old address asks whether this one is up
+    if (pathname !== '/fly') return new Response('The gulls are out. Join them from the island.\n');
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket only\n', { status: 426 });
     const from = req.headers.get('Origin') ?? 'null', ok = (env.SITES ?? '').split(',').map(s => s.trim()).filter(Boolean);
     if (from !== 'null' && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(from) && !ok.includes(from)) return new Response('Not from here\n', { status: 403 });

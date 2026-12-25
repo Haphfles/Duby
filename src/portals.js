@@ -36,7 +36,7 @@ export const PORTALS = [{
   spot: bed, build: station, live: rocket, reach: 13,
 }];
 // where to come back to from a page that opened in a tab of its own
-const HOME = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://haphfles.github.io/Duby/';
+const HOME = /(github\.io|beforeidie\.live)$/.test(location.hostname) ? location.origin + location.pathname : 'https://haphfles.github.io/Duby/';
 const join = (u, q) => u + (u.includes('?') ? '&' : '?') + q;
 
 function surfboard() { // a board planted in the sand, and a ginger cat minding it. +z looks out to sea

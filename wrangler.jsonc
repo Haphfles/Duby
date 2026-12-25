@@ -5,7 +5,10 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   // the sites allowed to join, separated by commas
-  "vars": { "SITES": "https://haphfles.github.io" },
+  "vars": { "SITES": "https://haphfles.github.io,https://beforeidie.live,https://www.beforeidie.live" },
+  // the page itself is served from here too, at beforeidie.live
+  "build": { "command": "mkdir -p site && cp index.html site/index.html" },
+  "assets": { "directory": "./site" },
   "durable_objects": { "bindings": [{ "name": "ISLAND", "class_name": "Island" }, { "name": "TOWN", "class_name": "Town" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Island"] }, { "tag": "v2", "new_sqlite_classes": ["Town"] }]
 }

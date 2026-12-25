@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   // the sites allowed to join, separated by commas
-  "vars": { "SITES": "https://haphfles.github.io" },
+  "vars": { "SITES": "https://haphfles.github.io,https://beforeidie.live,https://www.beforeidie.live" },
   "durable_objects": { "bindings": [{ "name": "ISLAND", "class_name": "Island" }, { "name": "TOWN", "class_name": "Town" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Island"] }, { "tag": "v2", "new_sqlite_classes": ["Town"] }]
 }
