@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sdf, strand, ground, S } from './layout.js';
 import { G } from './studio.js';
+import { bed, station, rocket } from './rocket.js';
 const { sin, cos, PI, hypot, atan2, max, min } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(h), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
 const ball = (a, b, c, x, y, z, k) => tint(new THREE.SphereGeometry(1, 20, 14).scale(a, b, c).translate(x, y, z), k);
@@ -27,6 +28,12 @@ export const PORTALS = [{
   face: .92, build: boy, size: .95, live: pipa,
   // it starts by itself. Come in while he lets the line out
   play: w => w.PIPA ? /rise|play/.test(w.PIPA.mode) : !!w.document.body?.classList.contains('ready'),
+}, {
+  // a friend's city. It will not open inside another page, so the rocket takes you there instead
+  id: 'space', name: 'Space City', near: 'Launch',
+  url: 'https://space-city.pages.dev/#sala=GTSEAK4PVR',
+  icon: 'M12 2.500c3 2.500 4 6 4 9.500l-1.500 4.500h-5L8 12c0-3.500 1-7 4-9.500ZM8.300 11.500 5 15v3.500l4-2M15.700 11.500 19 15v3.500l-4-2M10.500 19v2.500M13.500 19v2.500M12 7.800a1.500 1.500 0 1 0 .01 0',
+  spot: bed, build: station, live: rocket, reach: 13,
 }];
 // where to come back to from a page that opened in a tab of its own
 const HOME = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://haphfles.github.io/Duby/';
@@ -62,11 +69,11 @@ function pipa(o, scene, sky) { // his pipa, tail and line, moving with today's w
 export class Portals {
   constructor(scene, sky, city) {
     const m = sky.haze(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }));
-    this.list = PORTALS.map(o => { const { x, z } = o.spot((x, z) => city.surface(x, z)), y = city.surface(x, z), e = 1.5, sea = atan2(sdf(x - e, z) - sdf(x + e, z), sdf(x, z - e) - sdf(x, z + e)), k = new THREE.Mesh(o.build(), m); k.position.set(x, y, z); k.rotation.y = o.face ?? sea; k.scale.setScalar(o.size ?? 1); k.castShadow = k.receiveShadow = true; scene.add(k); const d = { ...o, at: V(x, y, z), sea: o.live ? o.face : sea, k }; d.move = o.live?.(d, scene, sky); return d; });
+    this.list = PORTALS.map(o => { const s = o.spot((x, z) => city.surface(x, z)), { x, z } = s, y = city.surface(x, z), e = 1.5, sea = atan2(sdf(x - e, z) - sdf(x + e, z), sdf(x, z - e) - sdf(x, z + e)), k = new THREE.Mesh(o.build(), m); k.position.set(x, y, z); o = { ...o, face: o.face ?? s.a }; k.rotation.y = o.face ?? sea; k.scale.setScalar(o.size ?? 1); k.castShadow = k.receiveShadow = true; scene.add(k); const d = { ...o, at: V(x, y, z), sea: o.live ? o.face : sea, k }; d.move = o.live?.(d, scene, sky); return d; });
     this.cool = 0; this.trans = null; this.open = null;
   }
   update(T, dt) { for (const o of this.list) o.move?.(T, dt); }
-  closest(p) { let b = null, d = 1e9; for (const o of this.list) { const e = hypot(p.x - o.at.x, p.z - o.at.z, (p.y - o.at.y - 1.6) * .75); if (e < d) { d = e; b = o; } } return { o: b, d }; }
+  closest(p) { let b = null, d = 1e9; for (const o of this.list) { const y = o.deep && p.y > -3 ? 0 : o.at.y + (o.deep ? 5 : 1.6), e = hypot(p.x - o.at.x, p.z - o.at.z, (p.y - y) * .75); if (e < d) { d = e; b = o; } } return { o: b, d }; }
   // shows the other world over the island. ready() runs once you are in it
   show(o, ready, leave) {
     const el = document.getElementById('away'), f = document.createElement('iframe'), t0 = performance.now(); let done = false;
