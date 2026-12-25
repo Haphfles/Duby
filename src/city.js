@@ -5,6 +5,7 @@ import * as L from './layout.js';
 import { G, BASE } from './studio.js';
 import { streets, hedge } from './streets.js';
 import { bed } from './rocket.js';
+import { PLOT } from './dorset.js';
 import { aviva, tiers } from './aviva.js';
 const PAD = bed(), clear = l => { for (let i = l.length; i--;) { const x = l[i][0] - PAD.x, z = l[i][2] - PAD.z, a = PAD.a + 1.75, u = x * Math.sin(a) + z * Math.cos(a), v = Math.abs(x * Math.cos(a) - z * Math.sin(a)); if (Math.hypot(x, z) < 11.5 || (u > 0 && u < 24 && v < 7)) l[i][1] = -900; } }; // room for the launch pad, and to see it
 const { S, B, ground, sdf, river, riverX, riverW, railDist, railAt, rail, stations, PLAT, tunnel, viaduct, slope, clamp, sm, mix, rnd, rr, pick, h2, fbm, strand, hillAt, CX, CZ, RAD, inside, lake, LAKE, tint } = L;
@@ -274,7 +275,8 @@ for (const e of L.roads.edges) line(e.p.map(q => [q.x, q.z]), e.w + (e.kind === 
   for (const s of stations) { const t = tex(canvas(1024, 256, g => { g.fillStyle = '#fdfbf4'; g.fillRect(0, 0, 1024, 256); g.fillStyle = '#0f6b46'; g.beginPath(); g.roundRect(10, 10, 1004, 236, 26); g.fill(); g.textAlign = 'center'; g.fillStyle = '#ffe27a'; g.font = 'italic 600 72px "Overpass",Arial'; g.fillText(s.ga, 512, 100, 950); g.fillStyle = '#fff'; g.font = '800 104px "Overpass",Arial'; g.fillText(s.name, 512, 208, 950); }), true, false), m = sky.haze(new THREE.MeshStandardMaterial({ map: t, roughness: .5 }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*night*.55;\n#include <opaque_fragment>'); }); for (const b of s.boards) for (const f of [0, PI]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15), m), r = -b.r + f; o.position.set(b.x + sin(r) * .05, b.y + 2.1, b.z + cos(r) * .05); o.rotation.y = r; root.add(o); } }
 
 
-  return { root, surface, beams: beamO, vents, pots, lawn, mills, pasture, posts, trees, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
+  { const { x, z } = PLOT; for (const h of hedge) if (Math.abs(h[0] - x) < 7.5 && h[2] > z - 5.4 && h[2] < z + 4) h[1] = -900; }
+  return { root, surface, cap: (x, z, w, d, y) => roof(x, z, w, d, 0, y), beams: beamO, vents, pots, lawn, mills, pasture, posts, trees, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
 }
 
 // ---- things the bay has swallowed

@@ -2,6 +2,8 @@
 // Every function takes the record of a gull, changes it, and returns what happened. `no` says why it did not.
 export const HATS = { boat: 10, cone: 20, bobble: 25, cap: 30, bucket: 35, lucky: 50, viking: 70, garda: 80, top: 110, crown: 300 };
 export const HUES = 12, SCARF = 10, BAGS = [20, 35, 60, 100], BAGCOST = [0, 45, 130, 320], SAFE = 40, GEAR = { binoculars: 60, camera: 120, jet: 250 }, ROOMFUL = 26;
+// clothes by cut, each in as many designs as there are; ink by where it goes
+export const CUTS = { tee: 30, long: 40, vest: 25, hoodie: 60 }, INK = { chest: 50, wing: 70, cheek: 30 }, TINTS = 8, DESIGNS = 24;
 // a nest is made of twigs, and every room added takes more of them
 export const NEST = 10, ROOMS = [15, 25, 40, 60, 80, 100];
 export const HOME = { table: 20, chair: 25, lamp: 20, rug: 15, plant: 25, shelves: 40, sheep: 45, lights: 50, telly: 55, bath: 65, barrow: 75, disco: 90, jukebox: 110, tank: 130, arcade: 150, piano: 190, harp: 240, gold: 600 };
@@ -9,7 +11,9 @@ export const START = [['rug', -1.1, -.6, 0], ['table', .7, .2, 0], ['chair', -2.
 const PAY = { chip: [3, 900], fish: [2, 900], perch: [5, 0], fire: [10, 20000], granny: [12, 20000], siren: [20, 60000], dart: [60, 90000], gift: [4, 500], santa: [60, 60000] };
 // what you earned by working is never lost: whatever does not fit in the beak goes home by itself
 const ERRANDS = ['fire', 'granny', 'siren', 'dart', 'gift', 'santa'];
-export const fresh = () => ({ carry: 0, stash: 0, bag: 0, hats: [], hat: '', hues: [], room: START.map(a => [...a]), perches: [], gear: [], twigs: 0, rooms: [], at: {}, raids: {}, news: [] });
+export const fresh = () => ({ carry: 0, stash: 0, bag: 0, hats: [], hat: '', hues: [], room: START.map(a => [...a]), perches: [], gear: [], twigs: 0, rooms: [], at: {}, raids: {}, news: [], tops: [], top: '', tint: 3, ink: {} });
+// what others can see you wearing
+export const fit = r => { const i = r.ink ?? {}, s = Object.keys(INK).map(k => i[k] ? k + i[k] : '').join(''); return r.top || s ? `${r.top ? `${r.top}.${r.tint ?? 0}` : ''}|${s}` : ''; };
 export const cap = r => BAGS[r.bag] ?? 20;
 const take = (r, n) => { const k = Math.min(n, cap(r) - r.carry); r.carry += k; return k; };
 export function earn(r, what, now, name) {
@@ -29,6 +33,9 @@ export function buy(r, kind, id, p) {
   if (kind === 'hue') { id = +id; if (!(Number.isInteger(id) && id >= 0 && id < HUES)) return { no: '' }; if (!r.hues.includes(id) && id !== r.hue0) { if (!pay(r, SCARF)) return { no: 'Not enough chips' }; r.hues.push(id); } return { hue: id }; }
   if (kind === 'bag') { const n = r.bag + 1; if (n >= BAGS.length) return { no: '' }; if (!pay(r, BAGCOST[n])) return { no: 'Not enough chips' }; r.bag = n; return { bought: 'bag' }; }
   if (kind === 'gear') { if (!Object.hasOwn(GEAR, id)) return { no: '' }; r.gear ??= []; if (r.gear.includes(id)) return { no: '' }; if (!pay(r, GEAR[id])) return { no: 'Not enough chips' }; r.gear.push(id); return { bought: id }; }
+  if (kind === 'top') { const m = /^([a-z]+)(\d{1,2})$/.exec(id); if (!m || !Object.hasOwn(CUTS, m[1]) || !(+m[2] >= 1 && +m[2] <= DESIGNS)) return { no: '' }; r.tops ??= []; if (!r.tops.includes(id)) { if (!pay(r, CUTS[m[1]])) return { no: 'Not enough chips' }; r.tops.push(id); r.top = id; return { bought: id }; } r.top = r.top === id ? '' : id; return { wore: 1 }; }
+  if (kind === 'tint') { id = +id; if (!(Number.isInteger(id) && id >= 0 && id < TINTS)) return { no: '' }; r.tint = id; return { wore: 1 }; }
+  if (kind === 'ink') { const m = /^([a-z]+):(\d{1,2})$/.exec(id); if (!m || !Object.hasOwn(INK, m[1]) || !(+m[2] >= 0 && +m[2] <= DESIGNS)) return { no: '' }; r.ink ??= {}; const [, k, n] = m; if (!+n) { delete r.ink[k]; return { wore: 1 }; } if (r.ink[k] === +n) return { no: '' }; if (!pay(r, INK[k])) return { no: 'Not enough chips' }; r.ink[k] = +n; return { bought: 'ink' }; }
   if (kind === 'home') { if (!Object.hasOwn(HOME, id) || !spot(p, r)) return { no: '' }; if (r.room.length >= roomful(r)) return { no: 'No room for it' }; if (!pay(r, HOME[id])) return { no: 'Not enough chips' }; r.room.push([id, ...p]); return { bought: id }; }
   return { no: '' };
 }

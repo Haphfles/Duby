@@ -80,7 +80,7 @@ export class Island extends DurableObject {
     const bye = () => this.leave(g);
     mine.addEventListener('message', e => { try { this.hear(g, e.data); } catch { /* nonsense is ignored */ } }); mine.addEventListener('close', bye); mine.addEventListener('error', bye);
     this.elect(); this.burn();
-    this.tell(g, { t: 'hi', id, here: [...this.gulls.values()].filter(o => o !== g).map(o => ({ id: o.id, name: o.name, hue: o.hue, hat: o.hat })), host: this.host, driver: this.driver, pilot: this.pilot, santa: this.santa, drone: this.drone, fire: this.embers() });
+    this.tell(g, { t: 'hi', id, here: [...this.gulls.values()].filter(o => o !== g).map(o => ({ id: o.id, name: o.name, hue: o.hue, hat: o.hat, fit: o.fit })), host: this.host, driver: this.driver, pilot: this.pilot, santa: this.santa, drone: this.drone, fire: this.embers() });
     const old = [...this.gulls.values()].filter(o => o !== g && o.state); if (old.length) this.push(g, this.pack(old));
     this.all({ t: 'in', id }, id);
     return new Response(null, { status: 101, webSocket: theirs });
@@ -88,13 +88,13 @@ export class Island extends DurableObject {
 
   loot = new Map(); lootN = 0;
   // what you may know about your own purse
-  mine(p) { return { carry: p.carry, stash: p.stash, bag: p.bag, gear: p.gear ?? [], twigs: p.twigs ?? 0, rooms: p.rooms ?? [], hats: p.hats, hat: p.hat, hues: p.hues, hue0: p.hue0, room: p.room, perches: p.perches }; }
-  async errand(g, rule, ...args) { const r = await this.town.do(g.key, rule, ...args); if (!r) return null; g.hat = r.p.hat; this.tell(g, { t: 'purse', rule, out: r.out, p: this.mine(r.p) }); return r.out; }
+  mine(p) { return { carry: p.carry, stash: p.stash, bag: p.bag, gear: p.gear ?? [], twigs: p.twigs ?? 0, rooms: p.rooms ?? [], hats: p.hats, hat: p.hat, tops: p.tops ?? [], top: p.top ?? '', tint: p.tint ?? 3, ink: p.ink ?? {}, hues: p.hues, hue0: p.hue0, room: p.room, perches: p.perches }; }
+  async errand(g, rule, ...args) { const r = await this.town.do(g.key, rule, ...args); if (!r) return null; g.hat = r.p.hat; g.fit = rules.fit(r.p); this.tell(g, { t: 'purse', rule, out: r.out, p: this.mine(r.p) }); return r.out; }
   bag(n, p, by) { const id = ++this.lootN % 60000, b = { id, n, p, by }; this.loot.set(id, b); this.all({ t: 'loot', ...b }); setTimeout(() => { if (this.loot.get(id) === b) { this.loot.delete(id); this.all({ t: 'gone', id }); } }, 150000); }
-  card(g) { return { id: g.id, name: g.name, hue: g.hue, hat: g.hat ?? '', k: g.key.slice(0, 12) }; }
+  card(g) { return { id: g.id, name: g.name, hue: g.hue, hat: g.hat ?? '', fit: g.fit ?? '', k: g.key.slice(0, 12) }; }
   async meet(g, key) {
     if (!/^[\w-]{16,64}$/.test(key)) return; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))), id = [...d].map(b => b.toString(16).padStart(2, '0')).join(''); await this.town.who(id); const nests = await this.town.nests(), r = await this.town.row(id), lost = await this.town.lost(id), news = await this.town.news(id), purse = (await this.town.do(id, 'pick', 0)).p;
-    if (this.gulls.get(g.id) !== g) return; g.key = id; g.name = r.name; g.hue = r.hue; g.hat = purse.hat; g.nest = r.x === null ? null : [r.x, r.y, r.z, r.a]; g.spot = r.spot;
+    if (this.gulls.get(g.id) !== g) return; g.key = id; g.name = r.name; g.hue = r.hue; g.hat = purse.hat; g.fit = rules.fit(purse); g.nest = r.x === null ? null : [r.x, r.y, r.z, r.a]; g.spot = r.spot;
     this.tell(g, { t: 'you', ...this.card(g), nest: g.nest, nests, purse: this.mine(purse), news, lost, loot: [...this.loot.values()] }); this.all({ t: 'who', ...this.card(g) }, g.id);
   }
 
