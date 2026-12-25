@@ -25,7 +25,7 @@ function unhang(car) {
 }
 
 export async function loadDart(sky) {
-  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '');
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const g = await L.parseAsync(typeof glb === 'string' ? await (await fetch(glb)).arrayBuffer() : glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '');
   const done = new Map(); g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material, n = m.name; if (!done.has(m)) { const e = /diffuser/.test(n) ? 3.2 : /display|amber/.test(n) ? 2.5 : /Saloon|Seat|grab/.test(n) ? .75 : 0, day = /headlamp/.test(n) ? 1 : 0; sky.haze(m, (e || day) ? new Function('sh', `sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.62)*(${(e || 4).toFixed(2)}*max(night,.12));\\n#include <opaque_fragment>');`) : undefined, /Roof/.test(n) ? .8 : 0); if (/tinted/.test(n)) { m.transparent = true; m.opacity = .34; m.depthWrite = false; m.roughness = .08; } done.set(m, 1); } o.castShadow = !/Saloon|Seat|Glazing|Decal/.test(n); o.receiveShadow = true; });
   cars = g.scene.children.filter(c => /^DART/.test(c.name)); cars = ['8622', '8625'].map(n => cars.find(c => c.name.includes(n)));
   for (const c of cars) unhang(c);

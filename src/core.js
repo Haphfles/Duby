@@ -54,6 +54,11 @@ export function update(dt, T) {
   G.time.value = T; G.night.value = cur.night; G.wet.value = cur.wet; G.sea.value = cur.sea; G.amp.value = cur.amp; G.key.value.copy(cur.key); G.wind.value.set(cur.wx, 0, cur.wz); G.glow.value.copy(cur.keyC).multiplyScalar(Math.min(1.35, cur.keyI / 6)); G.bgA.value.copy(cur.A); G.bgB.value.copy(cur.B); G.wTop.value.copy(cur.T); G.wDeep.value.copy(cur.D); G.lit.value = cur.night > .4 ? (lit.hour >= 16 && lit.hour < 23 ? .7 : lit.hour === 23 ? .5 : lit.hour < 2 ? .34 : lit.hour < 6 ? .18 : .55) : .5;
   keyL.color.copy(cur.keyC); keyL.intensity = cur.keyI; scene.environmentIntensity = cur.fill; settle -= dt; envT += dt; if ((settle > 0 && envT > .4) || envT > 15 || first) { envT = 0; scene.environment = sky.environment(); } first = false;
 }
+// the weather came in after the first look was set: start again from it
+export const anew = () => { first = true; };
+// ready every material before the first picture, off to the side where the browser can
+// first only what is in view; all: the rest, once there is time for it
+export const warm = all => { R.setRenderTarget(RTS); const p = R.compileAsync({ traverse: f => all ? scene.traverse(f) : scene.traverseVisible(f), traverseVisible: () => { } }, cam, scene).catch(() => { }); R.setRenderTarget(null); return p; };
 let stageOn = scene; export const stage = s => { stageOn = s ?? scene; sTick = 0; };
 export function draw(dt, T) {
   const home = stageOn !== scene; if (home) { stageOn.environment = scene.environment; stageOn.environmentIntensity = .12; R.shadowMap.needsUpdate = true; } else shadows(); R.setRenderTarget(RTS); R.render(stageOn, cam); aoU.ip.value.copy(cam.projectionMatrixInverse); aoU.pr.value.copy(cam.projectionMatrix); aoU.rad.value = focus.rad; R.setRenderTarget(RTA); aoQ.render(R); R.setRenderTarget(null);
