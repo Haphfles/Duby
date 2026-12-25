@@ -49,8 +49,8 @@ export class Town extends DurableObject {
   rename(id, name) { this.sql.exec('UPDATE gulls SET name = ? WHERE id = ?', name, id); }
   // once, and for good. Says why not, or nothing at all
   build(id, [x, y, z, a], spot) {
-    const r = this.row(id); if (!r || r.x !== null) return 'You already have a nest';
-    const near = this.sql.exec('SELECT name FROM gulls WHERE x BETWEEN ? AND ? AND z BETWEEN ? AND ? AND y BETWEEN ? AND ? LIMIT 1', x - 3.4, x + 3.4, z - 3.4, z + 3.4, y - 4, y + 4).toArray()[0]; if (near) return `Too close to ${near.name}’s nest`;
+    const r = this.row(id); if (!r || (r.x !== null && !spot)) return 'You already have a nest'; // but you can move to one of the special places
+    const near = this.sql.exec('SELECT name FROM gulls WHERE x BETWEEN ? AND ? AND z BETWEEN ? AND ? AND y BETWEEN ? AND ? AND id != ? LIMIT 1', x - 3.4, x + 3.4, z - 3.4, z + 3.4, y - 4, y + 4, id).toArray()[0]; if (near) return `Too close to ${near.name}’s nest`;
     if (spot && this.sql.exec('SELECT id FROM gulls WHERE spot = ? AND x IS NOT NULL', spot).toArray().length) return 'Somebody lives here'; if (!spot) { const p = this.purse(r), n = p.twigs ?? 0; if (n < rules.NEST) return `${rules.NEST - n} more twigs needed`; p.twigs = n - rules.NEST; this.keep(id, p); }
     this.sql.exec('UPDATE gulls SET x = ?, y = ?, z = ?, a = ?, spot = ? WHERE id = ?', x, y, z, a, spot, id); return '';
   }
@@ -121,7 +121,7 @@ export class Island extends DurableObject {
       if (!g.key || now - (g.named ?? 0) < 1000) return; g.named = now; const name = proper(m.name); if (!name) return this.tell(g, { t: 'no', what: 'name', why: 'Try another name' });
       g.name = name; this.town.rename(g.key, name).then(() => this.all({ t: 'who', ...this.card(g) })).catch(() => { });
     } else if (m.t === 'nest') {
-      const n = this.builds.get(g.ip) ?? 0; if (!g.key || g.nest || g.building || n > 20 || !Array.isArray(m.p) || m.p.length !== 4 || !m.p.every(v => Number.isFinite(v) && Math.abs(v) < 260)) return; g.building = true; const spot = SPOTS.includes(m.s) ? m.s : null;
+      const n = this.builds.get(g.ip) ?? 0; const spot = SPOTS.includes(m.s) ? m.s : null; if (!g.key || (g.nest && (!spot || spot === g.spot)) || g.building || n > 20 || !Array.isArray(m.p) || m.p.length !== 4 || !m.p.every(v => Number.isFinite(v) && Math.abs(v) < 260)) return; g.building = true;
       this.town.build(g.key, m.p, spot).then(why => { g.building = false; if (why) return this.tell(g, { t: 'no', what: 'nest', why }); g.nest = m.p; g.spot = spot; this.errand(g, 'pick', 0).catch(() => { }); this.builds.set(g.ip, n + 1); this.all({ t: 'nest', id: g.id, n: { ...this.card(g), p: m.p } }); }).catch(() => { g.building = false; });
     } else if (m.t === 'zz') { g.asleep = !!m.on; this.elect(); }
     else if (m.t === 'drive') { if (m.on ? !this.driver : this.driver === g.id) this.driver = m.on ? g.id : 0; this.roles(); }
