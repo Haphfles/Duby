@@ -5,11 +5,11 @@ export const BASE = -86;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = () => new THREE.Color();
 export const G = {
   key: { value: V3(0, 1, 0) }, glow: { value: C() }, night: { value: 0 }, wet: { value: 0 }, time: { value: 0 }, wind: { value: V3(1, 0, .3) }, lampT: { value: null }, landT: { value: null }, box: { value: new THREE.Vector4() }, sea: { value: 0 }, lit: { value: .6 },
-  bgA: { value: C() }, bgB: { value: C() }, wTop: { value: C() }, wDeep: { value: C() }, amp: { value: .5 }, res: { value: new THREE.Vector2(1, 1) },
+  bgA: { value: C() }, bgB: { value: C() }, wTop: { value: C() }, wDeep: { value: C() }, amp: { value: .5 }, snowed: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
 };
 const WAVE = 'uniform float sea,amp; float wave(vec2 p){ return amp*(sin(p.x*.11+time*.9)*.45+sin(p.y*.15-time*1.1+p.x*.05)*.35+sin((p.x-p.y)*.23+time*1.5)*.2); }';
 export const COMMON = /* glsl */`
-uniform vec3 key,glow,bgA,bgB,wTop,wDeep; uniform float night,wet; uniform sampler2D lampT,landT; uniform vec4 box; uniform vec2 res;
+uniform vec3 key,glow,bgA,bgB,wTop,wDeep; uniform float night,wet,snowed; uniform sampler2D lampT,landT; uniform vec4 box; uniform vec2 res;
 #define CC vec2(${CX.toFixed(1)},${CZ.toFixed(1)})
 #define RAD ${RAD.toFixed(1)}
 vec2 drum(vec3 ro,vec3 rd,float top){ vec2 p=ro.xz-CC; float a=max(1e-7,dot(rd.xz,rd.xz)),b=dot(p,rd.xz),h=b*b-a*(dot(p,p)-RAD*RAD); if(h<0.) return vec2(1e9,-1e9); h=sqrt(h); float y0=(-86.-ro.y)/rd.y,y1=(top-ro.y)/rd.y; return vec2(max((-b-h)/a,min(y0,y1)),min((-b+h)/a,max(y0,y1))); }
@@ -26,7 +26,7 @@ vec3 sunk(vec3 c, vec3 w){ vec3 ro=cameraPosition,rd=w-ro; float D=length(rd); r
 vec3 haze(vec3 c, vec3 w){ return (w.y<sea-.02&&length(w.xz-CC)<RAD+.5)||(cameraPosition.y<sea&&length(cameraPosition.xz-CC)<RAD)?sunk(c,w):c; }
 vec3 lamps(vec3 w){ vec2 u=mapUV(w.xz); float g=max(textureLod(landT,u,0.).r,-1.); vec3 l=textureLod(lampT,u,0.).rgb; l/=1.+.55*max(0.,l.g-.22)*2.2; return l*night*1.5*exp(-max(0.,w.y-g)/6.); }`;
 
-const share = () => ({ key: G.key, glow: G.glow, night: G.night, wet: G.wet, lampT: G.lampT, landT: G.landT, box: G.box, time: G.time, wind: G.wind, lit: G.lit, sea: G.sea, bgA: G.bgA, bgB: G.bgB, wTop: G.wTop, wDeep: G.wDeep, amp: G.amp, res: G.res });
+const share = () => ({ key: G.key, glow: G.glow, night: G.night, wet: G.wet, lampT: G.lampT, landT: G.landT, box: G.box, time: G.time, wind: G.wind, lit: G.lit, sea: G.sea, bgA: G.bgA, bgB: G.bgB, wTop: G.wTop, wDeep: G.wDeep, amp: G.amp, res: G.res, snowed: G.snowed });
 export class Studio {
   constructor(renderer, scene) {
     this.r = renderer; 
@@ -58,11 +58,13 @@ export class Studio {
     this.room = new THREE.Scene(); this.rm = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...share() }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 d; uniform vec3 bgA,bgB,key,glow; void main(){ vec3 v=normalize(d); vec3 c=mix(bgB*.62,bgA*1.75,smoothstep(-.5,.9,v.y)); float s=max(0.,dot(v,key)); c+=glow*(smoothstep(.86,.95,s)*1.1+pow(s,3.)*.22); gl_FragColor=vec4(c,1.); }' }); this.room.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), this.rm)); this.pm = new THREE.PMREMGenerator(renderer);
   }
   environment() { const o = this.env; this.env = this.pm.fromScene(this.room, .03, 1, 200); o?.dispose(); return this.env.texture; }
-  haze(mat, extra) {
+  // snow: how much of it settles on this, 0 to 1. It lies on whatever faces the sky, and in patches where people have been
+  haze(mat, extra, snow = 0) {
     mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, share());
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHz; uniform float time; uniform vec3 wind;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 hz=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n hz=instanceMatrix*hz;\n#endif\n vHz=(modelMatrix*hz).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHz; uniform float time,lit;' + COMMON).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,roughnessFactor*.45,wet); diffuseColor.rgb*=1.-.18*wet;')
-        .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*lamps(vHz); if(vHz.y<sea) outgoingLight+=diffuseColor.rgb*(glow*1.1+bgA*.3)*(1.-.8*riv(vHz.xz))*caus((vHz.xz+key.xz/max(.35,key.y)*(sea-vHz.y))/44.)*exp((vHz.y-sea)*.022);\n#include <opaque_fragment>\n gl_FragColor.rgb=haze(gl_FragColor.rgb,vHz);'); extra?.(sh); };
-    mat.customProgramCacheKey = () => extra ? extra.toString() : 'plain'; return mat;
+        .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*lamps(vHz); if(vHz.y<sea) outgoingLight+=diffuseColor.rgb*(glow*1.1+bgA*.3)*(1.-.8*riv(vHz.xz))*caus((vHz.xz+key.xz/max(.35,key.y)*(sea-vHz.y))/44.)*exp((vHz.y-sea)*.022);\n#include <opaque_fragment>\n gl_FragColor.rgb=haze(gl_FragColor.rgb,vHz);'); if (snow) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ if(snowed>.004){ float up=inverseTransformDirection(normal,viewMatrix).y,sn=smoothstep(.34,.74,up+(vnz(vHz.xz*1.3)-.5)*.34)*smoothstep(.3,1.1,vHz.y-sea)*snowed${snow < 1 ? `*smoothstep(${(.9 - snow).toFixed(2)},${(1.25 - snow).toFixed(2)},vnz(vHz.xz*.42)*.7+vnz(vHz.zx*1.9)*.3+.12)` : ''}; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.87),sn*.96); roughnessFactor=mix(roughnessFactor,.86,sn); metalnessFactor*=1.-sn; }`); extra?.(sh); };
+    mat.customProgramCacheKey = () => (extra ? extra.toString() : 'plain') + '|' + snow; return mat;
   }
 }
