@@ -34,6 +34,9 @@ export default {
 // A gull is known by a random key its browser keeps, and only a digest of that is stored here
 export class Town extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.sql = ctx.storage.sql; this.sql.exec('CREATE TABLE IF NOT EXISTS gulls (id TEXT PRIMARY KEY, name TEXT, hue INTEGER, x REAL, y REAL, z REAL, a REAL, seen INTEGER)'); if (!this.sql.exec('PRAGMA table_info(gulls)').toArray().some(c => c.name === 'data')) this.sql.exec('ALTER TABLE gulls ADD COLUMN data TEXT'); if (!this.sql.exec('PRAGMA table_info(gulls)').toArray().some(c => c.name === 'spot')) this.sql.exec('ALTER TABLE gulls ADD COLUMN spot TEXT'); }
+  // how the island is dressed, as the keeper left it
+  scene() { this.sql.exec('CREATE TABLE IF NOT EXISTS scene (k TEXT PRIMARY KEY, v TEXT)'); return Object.fromEntries(this.sql.exec('SELECT k, v FROM scene').toArray().map(r => [r.k, r.v])); }
+  dress(k, v) { const s = this.scene(); if (!Object.hasOwn(rules.SCENE, k) || !rules.SCENE[k].includes(v)) return s; this.sql.exec('INSERT OR REPLACE INTO scene (k, v) VALUES (?, ?)', k, v); s[k] = v; return s; }
   purse(r) { const p = r.data ? JSON.parse(r.data) : rules.fresh(); p.hue0 ??= r.hue; return p; }
   keep(id, p) { this.sql.exec('UPDATE gulls SET data = ? WHERE id = ?', JSON.stringify(p), id); }
   // one errand at a time: open the purse, apply a rule, put it back
@@ -100,7 +103,7 @@ export class Island extends DurableObject {
   async meet(g, key) {
     if (!/^[\w-]{16,64}$/.test(key)) return; const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))), id = [...d].map(b => b.toString(16).padStart(2, '0')).join(''); await this.town.who(id); const nests = await this.town.nests(), r = await this.town.row(id), lost = await this.town.lost(id), news = await this.town.news(id), purse = (await this.town.do(id, 'pick', 0)).p;
     if (this.gulls.get(g.id) !== g) return; g.key = id; g.name = r.name; g.hue = r.hue; g.hat = purse.hat; g.fit = rules.fit(purse); g.nest = r.x === null ? null : [r.x, r.y, r.z, r.a]; g.spot = r.spot;
-    this.tell(g, { t: 'you', ...this.card(g), nest: g.nest, nests, pals: await this.town.pals(id), purse: this.mine(purse), news, lost, loot: [...this.loot.values()] }); this.all({ t: 'who', ...this.card(g) }, g.id);
+    this.tell(g, { t: 'you', ...this.card(g), nest: g.nest, nests, pals: await this.town.pals(id), scene: await this.town.scene(), purse: this.mine(purse), news, lost, loot: [...this.loot.values()] }); this.all({ t: 'who', ...this.card(g) }, g.id);
   }
 
   leave(g) { if (this.gulls.get(g.id) !== g) return; this.gulls.delete(g.id); this.dirty.delete(g.id); if (this.driver === g.id) this.driver = 0; if (this.pilot === g.id) this.pilot = 0; if (this.santa === g.id) this.santa = 0; this.all({ t: 'out', id: g.id }); this.elect(true); }
@@ -128,7 +131,7 @@ export class Island extends DurableObject {
     else if (m.t === 'drive') { if (m.on ? !this.driver : this.driver === g.id) this.driver = m.on ? g.id : 0; this.roles(); }
     else if (m.t === 'pilot') { if (m.on ? !this.pilot : this.pilot === g.id) { this.pilot = m.on ? g.id : 0; if (!m.on && Array.isArray(m.p) && m.p.length === 4 && m.p.every(v => Number.isFinite(v) && Math.abs(v) < 700)) { this.drone = m.p; this.all({ t: 'drone', p: m.p }, g.id); } } this.roles(); }
     else if (m.t === 'f') { this.burn(); const f = this.fire; if (f.out) return; f.k -= Math.min(.6, Math.max(0, +m.n || 0)); const by = f.k <= 0 ? g.id : 0; if (by) { f.k = 0; f.out = now + 80000; if (g.key) this.errand(g, 'earn', 'fire', now); } this.all({ t: 'f', ...this.embers(), by }); }
-    else if (m.t === 'admin' || m.t === 'raze') this.keeper(g, m, now).catch(() => { });
+    else if (m.t === 'admin' || m.t === 'raze' || m.t === 'dress') this.keeper(g, m, now).catch(() => { });
     else if (m.t === 'reins') { if (m.on ? !this.santa : this.santa === g.id) this.santa = m.on ? g.id : 0; this.roles(); }
     else if (m.t === 'gift') { if (this.santa === g.id) this.all({ t: 'gift' }, g.id); }
     else if (m.t === 'q') this.all({ t: 'q', id: g.id }, g.id);
@@ -145,7 +148,8 @@ export class Island extends DurableObject {
   async keeper(g, m, now) {
     if (m.t === 'admin') { if (now - (g.tried ?? 0) < 1500 || (g.tries ?? 0) > 6) return this.tell(g, { t: 'admin', no: (g.tries ?? 0) > 6 ? 'Too many tries. Reload and try again' : 'One moment, then try again' }); g.tried = now; const want = this.phrase(); if (want === null) return this.tell(g, { t: 'admin', no: 'The server has no variable called ADMIN' }); if (want.length < 8) return this.tell(g, { t: 'admin', no: 'ADMIN is there, but shorter than 8 characters' }); const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), a = await h(String(m.key ?? '').trim()), b = await h(want); let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; if (d) { g.tries = (g.tries ?? 0) + 1; return this.tell(g, { t: 'admin', no: 'That is not it' }); } g.keeper = true; }
     if (!g.keeper) return; if (m.t === 'raze') { const k = String(m.k); if (await this.town.raze(k)) { for (const o of this.gulls.values()) if (o.key?.startsWith(k)) { o.nest = null; await this.town.lost(o.key); } this.all({ t: 'fell', k }); } }
-    this.tell(g, { t: 'admin', nests: await this.town.survey() });
+    if (m.t === 'dress') { const scene = await this.town.dress(String(m.k), String(m.v)); if (scene.sleigh === 'off' && this.santa) { this.santa = 0; this.roles(); } this.all({ t: 'scene', scene }); }
+    this.tell(g, { t: 'admin', nests: await this.town.survey(), scene: await this.town.scene() });
   }
 
   async pal(g, m, now) {

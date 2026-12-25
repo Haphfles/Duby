@@ -1,6 +1,8 @@
 // Money, seagull style. The same rules run on the server and, when there is nobody to ask, in your own browser.
 // Every function takes the record of a gull, changes it, and returns what happened. `no` says why it did not.
 export const HATS = { boat: 10, cone: 20, bobble: 25, cap: 30, bucket: 35, lucky: 50, viking: 70, garda: 80, top: 110, crown: 300 };
+// what the keeper can set for the whole island, and to what. src/scene.js has the switches
+export const SCENE = { sky: ['live', 'dawn', 'day', 'dusk', 'night'], snow: ['on', 'off'], sleigh: ['on', 'off'] };
 export const HUES = 12, SCARF = 10, BAGS = [20, 35, 60, 100], BAGCOST = [0, 45, 130, 320], SAFE = 40, GEAR = { binoculars: 60, camera: 120, jet: 250 }, ROOMFUL = 26;
 // clothes by cut, each in as many designs as there are; ink by where it goes
 export const CUTS = { tee: 30, long: 40, vest: 25, hoodie: 60 }, INK = { chest: 50, wing: 70, cheek: 30 }, TINTS = 8, DESIGNS = 24;
