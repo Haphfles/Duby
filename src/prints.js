@@ -1,14 +1,14 @@
 // The artwork. To use your own: put a square picture with a transparent background (PNG or SVG) in src/art, import it below and
 // set it as `src` on a design. Keep a little empty space around the edge. Everything else (shirts, shop, other players) follows.
-// import one from './art/one.png';
+import clockwork from './art/clockwork.webp';
+import inspector from './art/inspector.webp';
+import wizard from './art/wizard.webp';
+import trio from './art/trio.webp';
+import eye from './art/eye.webp';
 const P = Math.PI, circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 2 * P); g.fill(); }, line = (g, w, ...p) => { g.lineWidth = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
-// placeholders, to be replaced. Drawn on 512 x 512
+// drawn by hand, cut out with the white kept so they hold up on a dark shirt
 export const PRINTS = [
-  { name: 'Placeholder 01', draw(g) { g.fillStyle = '#ef7a2a'; circle(g, 256, 200, 116); g.strokeStyle = '#fff6e2'; g.lineCap = 'round'; for (let k = 0; k < 4; k++) { g.lineWidth = 17; g.beginPath(); for (let x = 90; x <= 422; x += 4) g[x === 90 ? 'moveTo' : 'lineTo'](x, 262 + k * 44 + 13 * Math.sin(x * .038 + k * 1.3)); g.stroke(); } } },
-  { name: 'Placeholder 02', draw(g) { ['#ffc62e', '#e2452f', '#1f8fa3'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 34; g.beginPath(); g.arc(256, 372, 196 - i * 52, P, 2 * P); g.stroke(); }); g.fillStyle = '#fff6e2'; circle(g, 256, 356, 42); } },
-  { name: 'Placeholder 03', draw(g) { g.fillStyle = '#ffc62e'; [[150, 84, -.12], [204, 56, -.05], [258, 76, .03], [312, 50, .07], [360, 92, .14]].forEach(([x, y, a]) => { g.save(); g.translate(x, y); g.rotate(a); g.fillRect(-20, 0, 40, 220); g.restore(); }); g.fillStyle = '#e2452f'; g.beginPath(); g.moveTo(110, 226); g.quadraticCurveTo(256, 290, 402, 226); g.lineTo(364, 456); g.lineTo(148, 456); g.fill(); g.fillStyle = '#fff6e2'; g.fillRect(190, 270, 24, 186); g.fillRect(298, 270, 24, 186); } },
-  { name: 'Placeholder 04', draw(g) { for (const [x, h] of [[158, 70], [276, 108]]) for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#fff6e2' : '#e2452f'; const y = h + i * (456 - h) / 7, w = 58 + i * 4; g.fillRect(x + 39 - w / 2, y, w, (456 - h) / 7 + 1); } } },
-  { name: 'Placeholder 05', draw(g) { g.strokeStyle = '#ffd54a'; g.lineWidth = 30; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(70, 230); g.quadraticCurveTo(170, 120, 256, 262); g.quadraticCurveTo(342, 120, 442, 230); g.stroke(); g.fillStyle = '#ffd54a'; g.font = '800 104px "Albert Sans",Arial,sans-serif'; g.textAlign = 'center'; g.fillText('05', 256, 410); } },
+  { name: 'Clockwork', src: clockwork }, { name: 'Inspector', src: inspector }, { name: 'Wizard', src: wizard }, { name: 'The three', src: trio }, { name: 'Eye', src: eye },
 ];
 // tattoo flash: one colour of ink, drawn on 256 x 256
 export const FLASH = [
