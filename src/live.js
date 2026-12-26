@@ -1,5 +1,7 @@
 // Real Dublin: clock, sun, moon, weather and Dublin Bay sea state.
 import { clamp, sm, mix } from './layout.js';
+import { AIR, SEA } from '../server/src/weather.js';
+const HERE = (/beforeidie\.live$/.test(location.hostname) ? '' : self.DUBLIN_DEV?.server?.replace(/^ws/, 'http') ?? 'https://duby.rafael19ferla.workers.dev') + '/weather';
 const D = Math.PI / 180, LAT = 53.33, LON = -6.2;
 const { sin, cos, asin, atan2, floor, max } = Math;
 const days = ms => ms / 864e5 + 2440587.5 - 2451545;
@@ -23,15 +25,14 @@ export class Live {
     this.temp = null; this.cloud = .55; this.rain = 0; this.snow = 0; this.wind = 20; this.from = 235; this.gust = 32; this.vis = 25000; this.code = 2; this.wave = .7; this.waveFrom = 150; this.period = 4; this.seaT = null; this.tide = 0; this.rising = null; this.air = false; this.water = false; this.at = 0; this.onchange = null;
   }
   async refresh() {
-    this.at = Date.now(); const get = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error(r.status); return r.json(); }, n = (v, d) => Number.isFinite(v) ? v : d;
-    const [a, b] = await Promise.allSettled([
-      get('https://api.open-meteo.com/v1/forecast?latitude=53.3498&longitude=-6.2603&current=temperature_2m,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility&timezone=Europe%2FDublin'),
-      get('https://marine-api.open-meteo.com/v1/marine?latitude=53.30&longitude=-5.95&current=wave_height,wave_direction,wave_period,sea_surface_temperature,sea_level_height_msl&hourly=sea_level_height_msl&forecast_hours=3&timezone=Europe%2FDublin')]);
+    this.at = Date.now(); const get = async (u, ms = 12000) => { const r = await fetch(u, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(r.status); return r.json(); }, n = (v, d) => Number.isFinite(v) ? v : d;
+    // our own server asks once for everybody. If it cannot say, ask from here
+    const ours = await get(HERE, 7000).catch(() => null), ask = (o, u) => o?.current ? Promise.resolve(o) : get(u); const [a, b] = await Promise.allSettled([ask(ours?.air, AIR), ask(ours?.sea, SEA)]);
     if (a.status === 'fulfilled') { const c = a.value.current, hr = 3600 / n(c.interval, 900); this.air = true; this.temp = n(c.temperature_2m, null); this.cloud = n(c.cloud_cover, 55) / 100; this.rain = n(c.precipitation, 0) * hr; this.snow = n(c.snowfall, 0) * hr; this.wind = n(c.wind_speed_10m, 20); this.from = n(c.wind_direction_10m, 235); this.gust = n(c.wind_gusts_10m, this.wind); this.vis = n(c.visibility, 25000); this.code = n(c.weather_code, 2); if (this.code >= 51 && this.code < 70 && this.rain < .3) this.rain = .3; } else this.air = false;
     if (b.status === 'fulfilled') { const c = b.value.current, h = b.value.hourly?.sea_level_height_msl ?? []; this.water = true; this.wave = n(c.wave_height, .7); this.waveFrom = n(c.wave_direction, 150); this.period = n(c.wave_period, 4); this.seaT = n(c.sea_surface_temperature, null); this.tide = clamp(n(c.sea_level_height_msl, 0), -2.4, 2.4); this.rising = h.length > 1 ? h[1] > h[0] : null; } else this.water = false;
     this.onchange?.();
   }
-  step() { if (!document.hidden && Date.now() - this.at > (this.air && this.water ? 10 : 1.5) * 6e4) this.refresh(); }
+  step() { if (!document.hidden && Date.now() - this.at > (this.air && this.water ? 10 : .7) * 6e4) this.refresh(); }
   get sky() { return this.snow > 0 && this.code < 70 ? 'Snow' : WMO[this.code] ?? 'Changeable'; }
   get windName() { return COMPASS[Math.round(this.from / 45) % 8]; }
   get windV() { const a = (this.from + 180) * D; return [cos(a), sin(a)]; } // the way it blows: x north, z east
