@@ -22,6 +22,8 @@ export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url); if (pathname === '/here.svg') return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>', { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' } }); // the old address asks whether this one is up
     if (pathname === '/weather') return weather(req);
+    // the type apps, shown on the computers of the island as part of the same site, so the gull can see what you point at
+    if (pathname.startsWith('/Typp/') && req.method === 'GET') { const r = await fetch('https://haphfles.github.io' + pathname + new URL(req.url).search, { cf: { cacheTtl: 300 } }); return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': 'public, max-age=300' } }); }
     if (pathname !== '/fly') return new Response('The gulls are out. Join them from the island.\n');
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket only\n', { status: 426 });
     const from = req.headers.get('Origin') ?? 'null', ok = (env.SITES ?? '').split(',').map(s => s.trim()).filter(Boolean);

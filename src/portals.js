@@ -9,6 +9,11 @@ const { sin, cos, PI, hypot, atan2, max, min } = Math, V = (x = 0, y = 0, z = 0)
 const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(h), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
 const ball = (a, b, c, x, y, z, k) => tint(new THREE.SphereGeometry(1, 20, 14).scale(a, b, c).translate(x, y, z), k);
 
+// a glass box in the docklands with letters on the roof, where somebody is always working late
+export const STUDIO = { x: 60, z: -40.5 };
+const studio = () => { const P = [], bx = (w, h, d, x, y, z, c) => P.push(tint(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), c)), W = 6.4, D = 5; bx(W + .5, .5, D + .5, 0, -.42, 0, '#b9bcb8'); for (let f = 0; f < 3; f++) { const o = [0, .45, -.35][f], y = .08 + f * 2.35; bx(W, .2, D, o, y, 0, '#f1efe8'); bx(W - .3, 2.15, D - .3, o, y + .2, 0, ['#5f98a8', '#7fb6c4', '#6ca6b8'][f]); for (let i = 0; i <= 8; i++) for (const s of [-1, 1]) bx(.07, 2.15, .07, o - W / 2 + .16 + i * (W - .32) / 8, y + .2, s * (D / 2 - .13), '#28343a'); for (let i = 1; i < 6; i++) for (const s of [-1, 1]) bx(.07, 2.15, .07, o + s * (W / 2 - .13), y + .2, -D / 2 + i * D / 6, '#28343a'); for (const i of [1, 3, 6]) bx(.62, 1.75, .04, o - W / 2 + .57 + ((i + f * 2) % 8) * (W - .32) / 8, y + .4, D / 2 - .12, '#ffe3a6'); } bx(W + .1, .22, D + .1, -.35, 7.13, 0, '#f1efe8'); bx(1.3, 1.8, .16, 0, .1, D / 2 + .02, '#e8573f'); bx(1.8, .12, 1, 0, 2.05, D / 2 + .4, '#e8573f'); return mergeGeometries(P); };
+const letters = (o, scene, sky) => { const m = (t, w, h, col) => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.font = '800 230px Overpass,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(t, 256, 212); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), sky.haze(new THREE.MeshStandardMaterial({ map: x, alphaTest: .5, side: THREE.DoubleSide, roughness: .6, emissive: col, emissiveMap: x, emissiveIntensity: .35 }))); }; for (let i = 0; i < 5; i++) { const s = m('Aa', 5, 2.5, i ? '#8f2f20' : '#e8573f'); s.position.set(-.35, 8.42, 2.1 - i * .05); s.castShadow = !i; o.k.add(s); } return null; };
+
 export const PORTALS = [{
   id: 'surf', name: 'Surf', near: 'Go surfing',
   url: 'https://haphfles.github.io/xxx/?play=1',
@@ -28,6 +33,11 @@ export const PORTALS = [{
   face: .92, build: boy, size: .95, live: pipa,
   // it starts by itself. Come in while he lets the line out
   play: w => w.PIPA ? /rise|play/.test(w.PIPA.mode) : !!w.document.body?.classList.contains('ready'),
+}, {
+  // the type apps, on the designer's own computer
+  id: 'type', name: 'Design studio', near: 'Look over the designer’s shoulder', desk: 'type',
+  icon: 'M4 20 10.500 4h1L18 20M6.500 14.500h9M17.500 8.500l3-3 1.500 1.500-3 3',
+  reach: 7.5, spot: () => STUDIO, face: 0, build: studio, live: letters,
 }, {
   // a friend's city. It will not open inside another page, so the rocket takes you there instead
   id: 'space', name: 'Space City', near: 'Launch',
