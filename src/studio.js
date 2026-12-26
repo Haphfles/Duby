@@ -5,11 +5,11 @@ export const BASE = -86;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = () => new THREE.Color();
 export const G = {
   key: { value: V3(0, 1, 0) }, glow: { value: C() }, night: { value: 0 }, wet: { value: 0 }, time: { value: 0 }, wind: { value: V3(1, 0, .3) }, lampT: { value: null }, landT: { value: null }, box: { value: new THREE.Vector4() }, sea: { value: 0 }, lit: { value: .6 },
-  bgA: { value: C() }, bgB: { value: C() }, wTop: { value: C() }, wDeep: { value: C() }, amp: { value: .5 }, snowed: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
+  bgA: { value: C() }, bgM: { value: C() }, bgB: { value: C() }, wTop: { value: C() }, wDeep: { value: C() }, amp: { value: .5 }, snowed: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
 };
 const WAVE = 'uniform float sea,amp; float wave(vec2 p){ return amp*(sin(p.x*.11+time*.9)*.45+sin(p.y*.15-time*1.1+p.x*.05)*.35+sin((p.x-p.y)*.23+time*1.5)*.2); }';
 export const COMMON = /* glsl */`
-uniform vec3 key,glow,bgA,bgB,wTop,wDeep; uniform float night,wet,snowed; uniform sampler2D lampT,landT; uniform vec4 box; uniform vec2 res;
+uniform vec3 key,glow,bgA,bgM,bgB,wTop,wDeep; uniform float night,wet,snowed; uniform sampler2D lampT,landT; uniform vec4 box; uniform vec2 res;
 #define CC vec2(${CX.toFixed(1)},${CZ.toFixed(1)})
 #define RAD ${RAD.toFixed(1)}
 vec2 drum(vec3 ro,vec3 rd,float top){ vec2 p=ro.xz-CC; float a=max(1e-7,dot(rd.xz,rd.xz)),b=dot(p,rd.xz),h=b*b-a*(dot(p,p)-RAD*RAD); if(h<0.) return vec2(1e9,-1e9); h=sqrt(h); float y0=(-86.-ro.y)/rd.y,y1=(top-ro.y)/rd.y; return vec2(max((-b-h)/a,min(y0,y1)),min((-b+h)/a,max(y0,y1))); }
@@ -18,7 +18,7 @@ float vnz(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h
 float caus(vec2 uv){ vec2 p=mod(uv*6.2831853,6.2831853)-250.; vec2 i=p; float c=1.; for(int n=0;n<4;n++){ float t=time*.55*(1.-3.5/float(n+1)); i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x)); c+=1./length(vec2(p.x/(sin(i.x+t)/.005),p.y/(cos(i.y+t)/.005))); } c=1.17-pow(c/4.,1.4); return min(pow(abs(c),8.),2.); }
 ${WAVE}
 vec2 mapUV(vec2 p){ return (p-box.xy)/box.zw; }
-vec3 backdrop(){ float v=gl_FragCoord.y/res.y; return mix(bgB,bgA,smoothstep(.05,.95,v)); }
+vec3 backdrop(){ float v=gl_FragCoord.y/res.y; return mix(mix(bgB,bgM,smoothstep(.02,.52,v)),bgA,smoothstep(.42,1.,v)); }
 float riv(vec2 p){ float z=p.y,x=23.5+2.4*sin(z*.05+.6),w=mix(5.6,6.6,smoothstep(-70.,-30.,z))-2.6*smoothstep(-104.,-128.,z); return smoothstep(3.2,-.2,abs(p.x-x)-w)*smoothstep(24.,-4.,z)*smoothstep(-137.,-124.,z); }
 vec3 sunk(vec3 c, vec3 w){ vec3 ro=cameraPosition,rd=w-ro; float D=length(rd); rd/=D; vec2 hb=drum(ro,rd,sea); float t0=max(0.,hb.x); float L=max(0.,min(D,hb.y)-t0); if(L<=0.) return c;
   float y=min(0.,w.y-sea); c*=exp(-vec3(.026,.006,.0048)*L)*mix(1.,exp(y*.011),.75); vec3 e=ro+rd*t0,x=ro+rd*(t0+L); vec3 p=mix(e,x,.4); float dp=clamp((sea-p.y)/76.,0.,1.); vec3 body=mix(wTop,wDeep,pow(dp,.8)); float mr=max(riv(p.xz),riv(e.xz)); if(mr>.001){ c*=exp(-vec3(.055,.050,.085)*L*mr)*mix(1.,.80,mr); body=mix(body,vec3(dot(wTop,vec3(.36)))*vec3(.40,.385,.20),mr); }
@@ -26,7 +26,7 @@ vec3 sunk(vec3 c, vec3 w){ vec3 ro=cameraPosition,rd=w-ro; float D=length(rd); r
 vec3 haze(vec3 c, vec3 w){ return (w.y<sea-.02&&length(w.xz-CC)<RAD+.5)||(cameraPosition.y<sea&&length(cameraPosition.xz-CC)<RAD)?sunk(c,w):c; }
 vec3 lamps(vec3 w){ vec2 u=mapUV(w.xz); float g=max(textureLod(landT,u,0.).r,-1.); vec3 l=textureLod(lampT,u,0.).rgb; l/=1.+.55*max(0.,l.g-.22)*2.2; return l*night*1.5*exp(-max(0.,w.y-g)/6.); }`;
 
-const share = () => ({ key: G.key, glow: G.glow, night: G.night, wet: G.wet, lampT: G.lampT, landT: G.landT, box: G.box, time: G.time, wind: G.wind, lit: G.lit, sea: G.sea, bgA: G.bgA, bgB: G.bgB, wTop: G.wTop, wDeep: G.wDeep, amp: G.amp, res: G.res, snowed: G.snowed });
+const share = () => ({ key: G.key, glow: G.glow, night: G.night, wet: G.wet, lampT: G.lampT, landT: G.landT, box: G.box, time: G.time, wind: G.wind, lit: G.lit, sea: G.sea, bgA: G.bgA, bgM: G.bgM, bgB: G.bgB, wTop: G.wTop, wDeep: G.wDeep, amp: G.amp, res: G.res, snowed: G.snowed });
 export class Studio {
   constructor(renderer, scene) {
     this.r = renderer; 

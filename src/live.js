@@ -1,7 +1,7 @@
 // Real Dublin: clock, sun, moon, weather and Dublin Bay sea state.
 import { clamp, sm, mix } from './layout.js';
 const D = Math.PI / 180, LAT = 53.33, LON = -6.2;
-const { sin, cos, asin, atan2, floor } = Math;
+const { sin, cos, asin, atan2, floor, max } = Math;
 const days = ms => ms / 864e5 + 2440587.5 - 2451545;
 function toSky(ra, dec, d) { const lst = (280.16 + 360.9856235 * d + LON) * D, H = lst - ra, p = LAT * D; const alt = asin(sin(p) * sin(dec) + cos(p) * cos(dec) * cos(H)), az = atan2(sin(H), cos(H) * sin(p) - Math.tan(dec) * cos(p)) + Math.PI; return { alt, az, v: [cos(az) * cos(alt), sin(alt), sin(az) * cos(alt)] }; } // x north, z east
 const ec = 23.4397 * D;
@@ -39,7 +39,8 @@ export class Live {
 
 // the light for the moment, taken from the real sun and moon over Dublin
 const hex = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
-const PAL = { day: ['#a9c3c4', '#e4e2d2'], dull: ['#a3adae', '#cbcbc3'], dusk: ['#a48fb6', '#dba499'], dawn: ['#b7a9cf', '#f2c1a2'], night: ['#161d3d', '#3b3a66'], murk: ['#1d2236', '#35384f'] };
+// the sky behind the island, top, middle and bottom: clear, overcast, raining, and the two ends of the day
+const PAL = { day: ['#5a98d4', '#8dbfe8', '#c4e0f1'], dull: ['#94a0a9', '#afb7bc', '#c6cac9'], rain: ['#5f6a74', '#7b868e', '#969ea2'], flake: ['#a9b4c0', '#c3ccd5', '#dce1e5'], dusk: ['#5b76b5', '#d58ba9', '#f5a565'], dawn: ['#7d9fd4', '#eab0bd', '#fac791'], night: ['#0f1736', '#1f2752', '#3a3b69'], murk: ['#1b212e', '#282e3c', '#393f4d'] };
 for (const k in PAL) PAL[k] = PAL[k].map(hex);
 export function light(ms, L) {
   const s = sun(ms), m = moon(ms), e = s.alt / D, c = L.cloud, over = Math.pow(c, 1.8), am = s.az < Math.PI, night = 1 - sm(-7, .5, e), low = (1 - sm(5, 15, e)) * (1 - night);
@@ -48,7 +49,8 @@ export function light(ms, L) {
   s.dir = aim(s); m.dir = aim(m); const tab = [[-1.2, [1, .26, .08], 0], [.6, [1, .34, .12], 2.4], [4, [1, .50, .24], 6.2], [9, [1, .66, .42], 8.2], [16, [1, .80, .60], 8.6], [35, [1, .92, .80], 7.4], [62, [1, .96, .90], 7]]; let k = 0; while (k < tab.length - 2 && e > tab[k + 1][0]) k++; const q = clamp((e - tab[k][0]) / (tab[k + 1][0] - tab[k][0]), 0, 1), sunI = mix(tab[k][2], tab[k + 1][2], q) * (1 - .86 * over);
   const full = (1 - cos(m.phase * 2 * Math.PI)) / 2, up = sm(0, 7, m.alt / D), moonI = night * ((.7 + 1.9 * full) * up * (1 - .72 * over) + .22), useSun = sunI > moonI && e > -1.1, key = useSun ? s.dir : up > .12 ? m.dir : [-.45, .62, .64];
   const col = mix3(tab[k][1], tab[k + 1][1], q), keyI = useSun ? sunI : moonI, fill = mix(mix(.74, 1.05, over) * mix(1, .92, low), 1.0, night);
-  const bg = [0, 1].map(i => { let v = mix3(PAL.day[i], PAL.dull[i], sm(.45, .95, c)); v = mix3(v, PAL[am ? 'dawn' : 'dusk'][i], low * mix(1, .55, over)); return mix3(v, mix3(PAL.night[i], PAL.murk[i], over), night); });
+  // colour at sunrise and sunset needs a sun to make it: cloud takes most of it away, rain nearly all
+  const wet = L.rain > 0 && !(L.snow > 0) ? sm(0, .8, L.rain) * .45 + .55 : 0, flake = L.snow > 0 ? 1 : 0, fire = low * (1 - .78 * sm(.5, .95, c)) * (1 - .7 * wet), bg = [0, 1, 2].map(i => { let v = mix3(PAL.day[i], PAL.dull[i], sm(.35, .9, c)); v = mix3(mix3(v, PAL.flake[i], flake * .8), PAL.rain[i], wet); v = mix3(v, PAL[am ? 'dawn' : 'dusk'][i], fire); return mix3(v, mix3(PAL.night[i], PAL.murk[i], max(over, wet)), night); });
   let wT = mix3([.055, .43, .43], [.09, .30, .33], over), wD = mix3([.006, .115, .160], [.012, .085, .115], over); wT = mix3(wT, [.10, .33, .40], low * .6); wT = mix3(wT, [.012, .075, .125], night); wD = mix3(wD, [.002, .012, .034], night);
   return { sun: s, moon: m, key, keyColor: useSun ? col : [.58, .72, 1], keyI, fill, sunC: col, sunOn: sm(-1.5, .8, e) * (1 - sm(.72, .95, c)), moonOn: up * night * (1 - .75 * over), bg, wT, wD, night, exposure: mix(mix(.98, 1.12, over) * mix(1, 1.1, low), 1.3, night), elev: e, hour: +clock(ms).slice(0, 2) };
 }
