@@ -1,6 +1,7 @@
 // Everyone and everything that moves by itself: people, boats, buses, gulls, rain and smoke.
 import { folk, skin, shade } from './folk.js';
 import * as THREE from 'three';
+import { RODA } from './oconnell.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { S, OZ, FAR, P, CX, CZ, RAD, inside, ground, roadDist, railAt, stations, PLAT, trackOff, rr, rnd, pick, clamp, sm, mix } from './layout.js';
 import { G, BASE } from './studio.js';
@@ -16,6 +17,7 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler()
 
 const keep = (x, z, m) => { const d = hypot(x - CX, z - CZ), k = d > RAD - m ? (RAD - m) / d : 1; return [CX + (x - CX) * k, CZ + (z - CZ) * k]; };
 const HELD = new THREE.Matrix4().makeTranslation(.16, -.02, -.02);
+const ring = (x, z) => x > RODA.x - 6.6 && x < RODA.x + 4.1 && abs(z - RODA.z) < 4.3; // nobody walks through the roda, or in front of it
 export class People {
   constructor(scene, sky, city, phone) {
     this.N = 230; this.reach = phone ? 120 : 210; this.list = []; const mk = (g, v) => { const m = new THREE.InstancedMesh(g, sky.haze(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), this.N); m.castShadow = true; m.frustumCulled = false; for (let i = 0; i < this.N; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, col('#fff')); } scene.add(m); return m; };
@@ -39,7 +41,8 @@ export class People {
     let n = 0, k = 0; const R2 = this.reach ** 2; // only the people near enough to see are drawn at all
     for (const p of this.list) { if (p.dead) continue; const d2 = (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2; p.t += dt; if (d2 > 90000 && p.mode !== 'go') { if (far) continue; } let walk = 0; if (p.shock > 0) p.shock -= dt;
       if (p.mode === 'go') { const dx = p.tx - p.x, dz = p.tz - p.z, l = hypot(dx, dz); if (l < .5) { p.done?.(); this.remove(p); continue; } const v = 2.1; p.x += dx / l * v * dt; p.z += dz / l * v * dt; p.a = atan2(dx, dz); walk = 1; }
-      else if (p.mode === 'stroll' && !(p.shock > 0)) { if (p.t > 6) { p.t = rnd() * 2; p.go = rnd() < .6; p.ta = atan2(p.hx - p.x, p.hz - p.z) + rr(-1.3, 1.3); } if (p.go) { p.a += clamp(((p.ta - p.a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, -2 * dt, 2 * dt); const nx = p.x + sin(p.a) * dt, nz = p.z + cos(p.a) * dt, y = this.city.surface(nx, nz); if (abs(y - p.y) < .5 && y > 1.1 && roadDist(nx, nz) > 2.6) { p.x = nx; p.z = nz; p.y = y; walk = .7; } else p.ta = p.a + 2; } }
+      else if (p.mode !== 'go' && ring(p.x, p.z)) { p.x = p.hx = p.x > RODA.x - .5 ? RODA.x + 4.3 + p.i % 5 * .5 : RODA.x - 6.8 - p.i % 5 * .4; p.y = this.city.surface(p.x, p.z); }
+      else if (p.mode === 'stroll' && !(p.shock > 0)) { if (p.t > 6) { p.t = rnd() * 2; p.go = rnd() < .6; p.ta = atan2(p.hx - p.x, p.hz - p.z) + rr(-1.3, 1.3); } if (p.go) { p.a += clamp(((p.ta - p.a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, -2 * dt, 2 * dt); const nx = p.x + sin(p.a) * dt, nz = p.z + cos(p.a) * dt, y = this.city.surface(nx, nz); if (abs(y - p.y) < .5 && y > 1.1 && !ring(nx, nz) && roadDist(nx, nz) > 2.6) { p.x = nx; p.z = nz; p.y = y; walk = .7; } else p.ta = p.a + 2; } }
       const pace = p.mode === 'go' ? 2.1 : 1; p.w += ((walk ? min(1, .45 + pace * .3) : 0) - p.w) * min(1, dt * 7); p.ph = (p.ph + dt * (2.6 + pace * 2.5) * (p.w > .02 ? 1 : 0)) % (2 * PI); if (d2 + (p.y - cam.y) ** 2 > R2) continue; const mood = p.shock > 0 ? 1 : p.chips ? 2 : p.mode === 'fire' ? 3 : p.mode === 'stroll' && !walk && (p.i * 13 + (t / 7 | 0)) % 23 === 0 ? 4 : 0; this.act.setXYZW(n, p.ph, p.w, mood, p.who); E.set(0, p.a, 0); M.compose(A.set(p.x, p.y, p.z), Q.setFromEuler(E), Bv.setScalar(p.h * .98)); this.body.setMatrixAt(n, M); this.body.setColorAt(n++, p.col); if (p.chips) { if (!(p.shock > 0)) M.multiply(HELD); this.chips.setMatrixAt(k++, M); } }
     this.body.count = n; this.chips.count = k; this.body.instanceColor.needsUpdate = true;
     for (const m of [this.body, this.chips]) m.instanceMatrix.needsUpdate = true; this.act.needsUpdate = true;
