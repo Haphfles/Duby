@@ -2,7 +2,7 @@
 export const S = 1;
 const { sin, cos, abs, max, min, floor, hypot, PI, exp, sqrt } = Math;
 export const clamp = (x, a, b) => min(b, max(a, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
-let sd = 1916; export const rnd = () => (sd = (sd * 48271) % 2147483647) / 2147483647; export const rr = (a, b) => a + (b - a) * rnd(), pick = a => a[floor(rnd() * a.length)];
+let sd = 1916; export const reseed = v => { const o = sd; sd = v; return o; }; export const rnd = () => (sd = (sd * 48271) % 2147483647) / 2147483647; export const rr = (a, b) => a + (b - a) * rnd(), pick = a => a[floor(rnd() * a.length)];
 export const h2 = (x, y) => { const s = sin(x * 127.1 + y * 311.7) * 43758.5453; return s - floor(s); };
 // the corners of the noise are asked for again and again, so the last ones are kept: the same numbers, for a fraction of the work
 const KX = new Int32Array(65536).fill(2147483647), KY = new Int32Array(65536), KV = new Float64Array(65536); export const hc = (X, Y) => { const i = (Math.imul(X, 73856093) ^ Math.imul(Y, 19349663)) & 65535; if (KX[i] === X && KY[i] === Y) return KV[i]; KX[i] = X; KY[i] = Y; return KV[i] = h2(X, Y); };
@@ -11,7 +11,8 @@ export const fbm = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; 
 
 
 // the round of sea it all sits in
-export const CX = -6, CZ = -14, RAD = 204, DEEP = -72;
+// Dublin was a round of its own first (C0); Brazil was put at its back later, and the round grew to hold them both. They touch at the front
+export const C0 = { x: -6, z: -14, r: 204 }, CX = -6, CZ = -59, RAD = 249, DEEP = -72;
 export const inside = (x, z, m = 0) => (x - CX) ** 2 + (z - CZ) ** 2 < (RAD - m) ** 2;
 const COAST = [[133, 34], [148, 44], [154, 66], [143, 92], [120, 104], [96, 98], [84, 82], [86, 60], [97, 42], [100, 22], [94, 0], [80, -17], [62, -25], [47, -22], [44, -4], [32, -3], [30, -26], [17, -26], [16, 20], [5, 21], [2, -12], [-8, -29], [-24, -28], [-39, -13], [-52, 3], [-64, 18], [-73, 38], [-82, 58], [-96, 58], [-105, 42], [-114, 42], [-122, 60], [-132, 80], [-149, 82], [-160, 66], [-170, 50], [-178, 22], [-180, -14], [-176, -52], [-162, -92], [-138, -128], [-104, -157], [-62, -176], [-16, -184], [32, -181], [78, -166], [116, -140], [145, -102], [161, -60], [163, -18], [152, 12]];
 function spline(P, closed, step) { // centripetal enough for our spacing
@@ -48,9 +49,8 @@ export const river = (x, z) => z < RIVER_END ? 1e3 : abs(x - riverX(z)) - riverW
 
 // sculpted hills: [x, z, rx, rz, height, tint] tint 1 heather, 2 gorse and bracken, 3 meadow
 export const HILLS = [[108, 82, 24, 22, 24, 1], [-88, 42, 16, 17, 17, 3], [-137, 45, 22, 33, 32, 2], [-136, -34, 29, 27, 40, 4], [-112, -76, 42, 34, 34, 1], [-70, -92, 40, 32, 31, 3], [-104, -122, 42, 30, 30, 1], [-54, -138, 38, 27, 25, 2], [-150, -72, 25, 27, 23, 3], [-116, -8, 18, 15, 13, 3], [66, -150, 26, 17, 9, 3], [118, -100, 25, 21, 8, 3]];
-export const B = { x0: CX - RAD - 2.5, x1: CX + RAD + 2.5, z0: CZ - RAD - 2.5, z1: CZ + RAD + 2.5 }, CELL = 1.25, NX = Math.round((B.x1 - B.x0) / CELL), NZ = Math.round((B.z1 - B.z0) / CELL);
+const B = { x0: C0.x - C0.r - 2.5, x1: C0.x + C0.r + 2.5, z0: C0.z - C0.r - 2.5, z1: C0.z + C0.r + 2.5 }, CELL = 1.25, NX = Math.round((B.x1 - B.x0) / CELL), NZ = Math.round((B.z1 - B.z0) / CELL);
 const W = NX + 1, H = NZ + 1, sdfA = new Float32Array(W * H), railD = new Float32Array(W * H).fill(1e3), railY = new Float32Array(W * H), hgt = new Float32Array(W * H);
-export const heights = hgt, GW = W, GH = H;
 { // signed distance to the coast
   // each piece of shore is first asked whether it could be nearer than what the last cell found, and nearly all say no
   const n = coast.length, E = Array.from({ length: n }, (_, k) => { const a = coast[(k + n - 1) % n], b = coast[k], ex = b[0] - a[0], ez = b[1] - a[1]; return { a0: a[0], a1: a[1], b0: b[0], b1: b[1], ex, ez, l: ex * ex + ez * ez, mx: a[0] + ex / 2, mz: a[1] + ez / 2, h: hypot(ex, ez) / 2 + 1e-6 }; });
@@ -58,11 +58,12 @@ export const heights = hgt, GW = W, GH = H;
     for (let i = 0; i < W; i++) { const x = B.x0 + i * CELL; let m = 1e12, inn = false; for (let k = 0; k < n; k++) { const e = E[k], u = x - e.mx, v = z - e.mz, q = r + e.h; if (u * u + v * v > q * q) continue; const wx = x - e.a0, wz = z - e.a1, t = clamp((wx * e.ex + wz * e.ez) / e.l, 0, 1), dx = wx - e.ex * t, dz = wz - e.ez * t, d = dx * dx + dz * dz; if (d < m) m = d; } for (const c of X) if (x < c) inn = !inn; const d = sqrt(m); r = d + CELL + 1e-6; sdfA[j * W + i] = (inn ? 1 : -1) * d; } }
   for (const q of rail.p) { const I = Math.round((q.x - B.x0) / CELL), J = Math.round((q.z - B.z0) / CELL); for (let b = -18; b <= 18; b++) for (let a = -18; a <= 18; a++) { const i = I + a, j = J + b; if (i < 0 || j < 0 || i >= W || j >= H) continue; const d = hypot(B.x0 + i * CELL - q.x, B.z0 + j * CELL - q.z), k = j * W + i; if (d < railD[k]) { railD[k] = d; railY[k] = q.y + (q.s > viaduct.a && q.s < viaduct.b ? 1000 : 0) + (q.s > tunnel.a && q.s < tunnel.b ? 2000 : 0); } } } }
 const bil = (A, x, z) => { const u = clamp((x - B.x0) / CELL, 0, NX - .001), v = clamp((z - B.z0) / CELL, 0, NZ - .001), i = floor(u), j = floor(v), a = u - i, b = v - j, k = j * W + i; return mix(mix(A[k], A[k + 1], a), mix(A[k + W], A[k + W + 1], a), b); };
-export const sdf = (x, z) => bil(sdfA, x, z), railDist = (x, z) => bil(railD, x, z), ground = (x, z) => x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1 ? DEEP : bil(hgt, x, z);
+const sdf = (x, z) => bil(sdfA, x, z), ground = (x, z) => x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1 ? DEEP : bil(hgt, x, z);
+export const railDist = (x, z) => bil(railD, x, z);
 const G = (x, z, a, b, r) => exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r));
 export const strand = (x, z) => clamp(G(x, z, -12, -26, 17) + G(x, z, 97, 14, 17) + G(x, z, -110, 43, 11) * .8, 0, 1);
 export const hillAt = (x, z) => { let m = 0, t = 0, top = 0; for (const [a, b, rx, rz, q, k] of HILLS) { const far = hypot((x - a) / rx, (z - b) / rz); if (far > 1.15) continue; const w = (fbm(x * .035 + a, z * .035) - .47) * .5, u = far + w * .6; if (u < 1) { const rg = 1 - abs(fbm(x * .042 + 5, z * .042 + a) - .47) * 5.5, v = (k === 4 ? q * Math.pow(1 - max(0, u), 1.05) * (1 + .3 * sin(max(0, u) * PI)) : q * Math.pow(cos(max(0, u) * PI / 2), 1.25)) * (1 + (rg - .4) * .2 * min(1, u * 2.4)); m = Math.pow(m ** 2.4 + v ** 2.4, 1 / 2.4); if (v > top) { top = v; t = k === 4 ? 2 : k; } } } return { m, t }; };
-export const tint = new Uint8Array(W * H);
+const tint = new Uint8Array(W * H);
 for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
   const x = B.x0 + i * CELL, z = B.z0 + j * CELL, k = j * W + i, d = sdfA[k], st = strand(x, z), n = fbm(x * .035 + 7, z * .035), n2 = fbm(x * .12, z * .12);
   const bed = mix(DEEP + 9 + 24 * n + 3 * n2, DEEP + 15 + 2 * n2, exp(-(((x - 8) / 44) ** 4) - (((z - 158) / 24) ** 4))); let h;
@@ -74,7 +75,7 @@ for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
   for (const [a, b, r, q] of [[163, 40, 8, 8], [-66, 76, 8, 5]]) { const t = hypot(x - a, z - b) / r; if (t < 2.6) h = max(h, t < 1 ? q * sqrt(1 - t * t) + .4 : .4 - (t - 1) * 26); }
   hgt[k] = h;
 }
-export const slope = (x, z) => hypot(ground(x + 1.5, z) - ground(x - 1.5, z), ground(x, z + 1.5) - ground(x, z - 1.5)) / 3;
+const slope = (x, z) => hypot(ground(x + 1.5, z) - ground(x - 1.5, z), ground(x, z + 1.5) - ground(x, z - 1.5)) / 3;
 
 // ---- streets: one connected network of junctions and edges. kind 'city' has kerbs and buses, 'lane' has hedges
 const N = { howth: [140.5, 43], sutton: [134, 12], clontarf: [125, -16], fairview: [108, -46], parnell: [99, -86], oconnell: [33.4, -76], beckettN: [32, -33], beckettS: [10.5, -33], dame: [12.6, -76], merrion: [-52, -45], greystones: [-151, -3], lakeE: [52, -131], lakeW: [8, -125] };
@@ -103,3 +104,40 @@ export const roadDist = (x, z) => bil(roadD, x, z);
 export const onEdge = (e, s, o = {}) => { const f = clamp(s / e.d, 0, e.p.length - 1.0001), i = floor(f), k = f - i, a = e.p[i], b = e.p[i + 1]; o.x = mix(a.x, b.x, k); o.z = mix(a.z, b.z, k); o.y = mix(a.y, b.y, k); o.tx = mix(a.tx, b.tx, k); o.tz = mix(a.tz, b.tz, k); const l = hypot(o.tx, o.tz) || 1; o.tx /= l; o.tz /= l; return o; };
 // walled pastures: x, z, width, depth, turn, sheep
 export const PASTURE = [[47, -108.5, 17, 13, 1.3, 11], [-26, -166, 16, 11.5, .4, 9], [102, -133, 19, 11.5, .6, 12], [-8, -119, 15, 11, .4, 8], [84, -153, 20, 15, .3, 12, 1], [-58, -158, 20, 13, .35, 10, 1], [22, -176.5, 22, 7, 0, 7, 1], [135, -104, 12, 18, .5, 8, 1]];
+
+
+// ---- Brazil, at the back: São Paulo on its plateau to the south, Rio Grande do Norte's dunes to the north.
+// Dublin above is worked out exactly as it always was, so nobody's house moves; this is laid in around it
+const BRASIL = [[-112, -130], [-146, -148], [-170, -172], [-178, -202], [-162, -230], [-132, -254], [-96, -270], [-58, -280], [-22, -284], [6, -278], [20, -284], [33, -283], [42, -266], [60, -262], [76, -272], [92, -264], [112, -248], [138, -240], [162, -216], [178, -188], [174, -162], [150, -146], [110, -126], [60, -150], [0, -164], [-60, -156]];
+const brL = spline(BRASIL, true, 6), brD = (x, z) => { let m = 1e12, inn = false; const n = brL.length; for (let i = 0, j = n - 1; i < n; j = i++) { const a = brL[j], b = brL[i], ex = b[0] - a[0], ez = b[1] - a[1], wx = x - a[0], wz = z - a[1], t = clamp((wx * ex + wz * ez) / (ex * ex + ez * ez), 0, 1), u = wx - ex * t, v = wz - ez * t, q = u * u + v * v; if (q < m) m = q; if ((a[1] > z) !== (b[1] > z) && x < ex * (z - a[1]) / ez + a[0]) inn = !inn; } return inn ? sqrt(m) : -sqrt(m); };
+// [x, z, rx, rz, height]
+const SERRA = [[-150, -190, 26, 30, 27], [-128, -168, 24, 18, 15], [-160, -216, 15, 14, 12]], DUNES = [[134, -196, 30, 22, 17], [106, -222, 22, 15, 11], [156, -174, 20, 17, 9], [92, -186, 22, 16, 8]];
+export const MORRO = [66, -254, 15, 17, 19], LAGOA = [112, -198, 10, 7], CANAL = { x: -70, z: -226, w: 4.6 };
+export const north = x => sm(6, 22, x), canal = (x, z) => max(abs(x - CANAL.x - 2 * sin(z * .08)) - CANAL.w, z - CANAL.z), lagoa = (x, z) => (hypot((x - LAGOA[0]) / LAGOA[2], (z - LAGOA[1]) / LAGOA[3]) - 1) * 8;
+const mound = (x, z, [a, b, rx, rz, q], k = .5) => { const u = hypot((x - a) / rx, (z - b) / rz) + (fbm(x * .04 + a, z * .04) - .47) * k; return u < 1 ? q * (1 - u * u) ** 1.35 : 0; };
+export const morro = (x, z) => mound(x, z, MORRO, .15), serra = (x, z) => { let m = 0; for (const h of SERRA) m = max(m, mound(x, z, h)); return m; };
+// a dune climbs gently one way and falls off sharply the other
+export const dune = (x, z) => { let m = 0; for (const h of DUNES) { const w = (x - h[0]) / h[2]; m = max(m, mound(x + w * w * 5, z, h, .3)); } return m * (.86 + .14 * sin((x + fbm(x * .05, z * .05) * 26) * .34 + z * .12)); };
+export const falesia = (x, z) => G(x, z, 158, -219, 25) > .3 ? sm(.3, .55, G(x, z, 158, -219, 25)) : 0;
+const OLD = { B, NX, NZ, GW: W, GH: H, sdf, ground, tint, slope };
+const nB = { x0: CX - RAD - 2.5, x1: CX + RAD + 2.5, z0: CZ - RAD - 2.5, z1: CZ + RAD + 2.5 }, nX = Math.round((nB.x1 - nB.x0) / CELL), nZ = Math.round((nB.z1 - nB.z0) / CELL), gw = nX + 1, gh = nZ + 1, oi = Math.round((B.x0 - nB.x0) / CELL), oj = Math.round((B.z0 - nB.z0) / CELL);
+const hN = new Float32Array(gw * gh), sN = new Float32Array(gw * gh), bN = new Float32Array(gw * gh).fill(-1e3), tN = new Uint8Array(gw * gh);
+for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+  const k = j * gw + i, x = nB.x0 + i * CELL, z = nB.z0 + j * CELL, a = i - oi, b = j - oj, was = a >= 0 && b >= 0 && a < W && b < H, q = b * W + a, far = was ? 0 : hypot(max(B.x0 - x, 0, x - B.x1), max(B.z0 - z, 0, z - B.z1));
+  let d0 = was ? sdfA[q] : sdf(x, z) - far, h0 = was ? hgt[q] : DEEP + 9 + 24 * fbm(x * .035 + 7, z * .035) + 3 * fbm(x * .12, z * .12); if (was) tN[k] = tint[q];
+  sN[k] = d0; hN[k] = h0; if (z > -124 || abs(x) > 226 || d0 > 14) continue;
+  const d = brD(x, z); bN[k] = d; if (d < -46) continue; const n = fbm(x * .035 + 7, z * .035), n2 = fbm(x * .12, z * .12), N = north(x); let h;
+  if (d < 0) { const p = -d; h = mix(mix(-1.5 - 3 * sm(0, 3, p), -.4 - p * .13, N), DEEP + 9 + 24 * n + 3 * n2, sm(mix(1, 9, N), mix(15, 38, N), p + (n2 - .5) * 7)); if (d0 <= 0) { h = max(h, h0); } else h = h0; }
+  else {
+    const cl = falesia(x, z), sp = 4.2 * sm(-.6, 2.4, d) + 2.6 * sm(6, 26, d) + (n - .45) * 2 * sm(8, 30, d), rn = mix(4.4 * sm(0, 24, d), 1.2 * sm(0, 6, d) + 8.6 * sm(6, 8.6, d + (n2 - .5) * 3), cl) + (n - .45) * 1.6 * sm(8, 26, d);
+    h = mix(sp, rn, N) + serra(x, z) * sm(0, 14, d) + dune(x, z) * sm(7, 22, d) * (1 - cl * .7) + morro(x, z) * sm(-1, 7, d);
+    const c = canal(x, z); if (c < 5) h = c < 0 ? -4 : mix(4.4, h, sm(.6, 5, c)); const l = lagoa(x, z); if (l < 9) h = l < -.4 ? -2.4 : mix(1.5, h, sm(.2, 9, l));
+    h = mix(max(h, h0), h0, sm(4, 14, d0));
+  }
+  hN[k] = h; sN[k] = max(d0, d);
+}
+const bilN = (A, x, z) => { const u = clamp((x - nB.x0) / CELL, 0, nX - .001), v = clamp((z - nB.z0) / CELL, 0, nZ - .001), i = floor(u), j = floor(v), a = u - i, b = v - j, k = j * gw + i; return mix(mix(A[k], A[k + 1], a), mix(A[k + gw], A[k + gw + 1], a), b); };
+const groundN = (x, z) => x < nB.x0 || x > nB.x1 || z < nB.z0 || z > nB.z1 ? DEEP : bilN(hN, x, z), sdfN = (x, z) => bilN(sN, x, z), slopeN = (x, z) => hypot(groundN(x + 1.5, z) - groundN(x - 1.5, z), groundN(x, z + 1.5) - groundN(x, z - 1.5)) / 3;
+// how far into Brazil a spot is, and less than nothing in Dublin or at sea
+export const brasil = (x, z) => z > -124 ? -99 : bilN(bN, x, z) - max(0, sdf(x, z) + 1) * 3;
+export { CELL, OLD, nB as B, hN as heights, gw as GW, gh as GH, tN as tint, groundN as ground, sdfN as sdf, slopeN as slope };

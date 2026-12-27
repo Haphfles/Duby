@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { CX, CZ, RAD, ground, clamp } from './layout.js';
+import { C0, ground, clamp } from './layout.js';
 import { G } from './studio.js';
 import { dot } from './dart.js';
 import { SIZE } from './bird.js';
@@ -12,7 +12,7 @@ const cyl = (a, b, h, x, y, z, c, n = 24) => tint(new THREE.CylinderGeometry(a, 
 const NOSE = 10.35, DOME = [6.6, 0, .4], T0 = 2.1; // where the pilot sits, and how long the count takes
 
 // level sand near the glass, on the side you see first
-export function bed() { let b = null; for (let a = 1.9; a < 2.75; a += .025) for (let e = 15; e < 24; e += 1.5) { const x = CX + cos(a) * (RAD - e), z = CZ + sin(a) * (RAD - e), y = ground(x, z); let r = 0; for (let k = 0; k < 8; k++) for (const q of [3, 7]) r = max(r, abs(ground(x + cos(k * .785) * q, z + sin(k * .785) * q) - y)); const v = -r - abs(a - 2.3) * 2 - e * .05; if (!b || v > b.v) b = { v, x, z, a: atan2(x - CX, z - CZ) }; } return b; }
+export function bed() { let b = null; for (let a = 1.9; a < 2.75; a += .025) for (let e = 15; e < 24; e += 1.5) { const x = C0.x + cos(a) * (C0.r - e), z = C0.z + sin(a) * (C0.r - e), y = ground(x, z); let r = 0; for (let k = 0; k < 8; k++) for (const q of [3, 7]) r = max(r, abs(ground(x + cos(k * .785) * q, z + sin(k * .785) * q) - y)); const v = -r - abs(a - 2.3) * 2 - e * .05; if (!b || v > b.v) b = { v, x, z, a: atan2(x - C0.x, z - C0.z) }; } return b; }
 
 export function station() {
   const W = '#e9ece8', D = '#2c3a48', Y = '#ffc62e', P = [cyl(4.3, 4.7, .7, 0, .35, 0, '#c9d0cf', 40), cyl(3.7, 3.7, .12, 0, .74, 0, D, 40), tor(2.9, .09, 0, .82, 0, Y), tor(1.5, .09, 0, .82, 0, W)];
