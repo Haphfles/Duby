@@ -5,10 +5,11 @@ import * as L from './layout.js';
 import { G, BASE } from './studio.js';
 import { streets, hedge } from './streets.js';
 import { bed } from './rocket.js';
-import { PLOT } from './dorset.js';
+import { PLOT, SHOP } from './dorset.js';
 import { STUDIO } from './portals.js';
 import * as BR from './brasil.js';
 import { build as oconnell } from './oconnell.js';
+import { build as docks } from './docks.js';
 import { aviva, tiers } from './aviva.js';
 const PAD = bed(), clear = l => { for (let i = l.length; i--;) { const x = l[i][0] - PAD.x, z = l[i][2] - PAD.z, a = PAD.a + 1.75, u = x * Math.sin(a) + z * Math.cos(a), v = Math.abs(x * Math.cos(a) - z * Math.sin(a)); if (Math.hypot(x, z) < 11.5 || (u > 0 && u < 24 && v < 7)) l[i][1] = -900; } }; // room for the launch pad, and to see it
 let OFF = 0; const ground = (x, z) => L.ground(x, z + OFF); // everything can be built a way off from where it is drawn
@@ -123,7 +124,7 @@ function row(x, z, rot, n, w, type, k = .78, d = 9) { for (let i = 0; i < n; i++
 function landmarks() {
   const st = col('#ddd3c0'), wht = col('#f8f5ec'), gran = col('#cfc8bb');
   // Liffey walls, quay lamps and two of its bridges
-  for (const s of [1, -1]) { const p = []; for (let z = L.RIVER_END + 1; z <= (s > 0 ? -5 : 18); z += 4) p.push([riverX(z) + s * (riverW(z) + .75), z]); strip('stone', p, .85, 4.75, 9, gran, true, .25); for (let i = 3; i < p.length; i += 4) { const [x, z] = p[i]; if (L.roadDist(x, z) > 6) post(x + s * .2, z, 4.7); } }
+  for (const s of [1, -1]) { const p = []; for (let z = L.QUAY + 1; z <= (s > 0 ? -5 : 18); z += 4) p.push([riverX(z) + s * (riverW(z) + .75), z]); strip('stone', p, .85, 4.75, 9, gran, true, .25); for (let i = 3; i < p.length; i += 4) { const [x, z] = p[i]; if (L.roadDist(x, z) > 6) post(x + s * .2, z, 4.7); } }
   { const z = -84, x = riverX(z), W = riverW(z) + 1.2, y = 4.8; for (let i = 0; i < 16; i++) { const t = (i + .5) / 8 - 1, h = 2.4 * (1 - t * t), dx = W / 8; box('metal', x + t * W, y - .6 + h, z, dx + .1, .28, 2.6, 0, wht); for (const e of [-1, 1]) { box('metal', x + t * W, y + .55 + h, z + e * 1.3, dx + .1, .13, .13, 0, wht); for (const q of [-.25, .25]) box('metal', x + t * W + q * dx, y - .4 + h, z + e * 1.3, .09, 1, .09, 0, wht); } roof(x + t * W, z, dx + .1, 2.6, 0, y - .32 + h); } for (const i of [-.6, 0, .6]) { const h = y + 2.4 * (1 - i * i); buf('metal', 0, 0).add(new THREE.TorusGeometry(1.3, .09, 6, 14, PI), mat(x + i * W, h + .4, z, 1, 1, 1, PI / 2), wht); glow(x + i * W, h + 1.75, z, 2, [1, .85, .6]); } lamp(x, z, 15, [1, .8, .5], 1.3); }
   { const z = -76, x = riverX(z), W = riverW(z) + 1.6; box('stone', x, 3.9, z, W * 2, 1, 6.4, 0, st); for (const e of [-1, 1]) { box('stone', x, 4.9, z + e * 3.1, W * 2, .6, .3, 0, st); box('stone', x + e * 2.6, -6, z, 1.1, 10.4, 7, 0, st); } roof(x, z, W * 2, 6.4, 0, 4.9); for (const e of [-1, 1]) glow(x, 7, z + e * 3, 1.6), box('metal', x, 5.4, z + e * 3, .12, 1.6, .12, 0, col('#26352f')); lamp(x, z, 14); }
   { const z = -33, x = riverX(z), W = riverW(z) + 1.4, y = 4.9; box('metal', x, y - .7, z, W * 2, .8, 5.6, 0, wht); roof(x, z, W * 2, 5.6, 0, y + .1); const N = 14, f = t => [x - W * .7 + W * 1.5 * Math.pow(t, 1.9), y + 17 * Math.pow(t, .72)]; for (let i = 0; i < N; i++) { const a = f(i / N), b = f((i + 1) / N); buf('metal', 0, 0).add(new THREE.CylinderGeometry(.36 - i * .012, .42 - i * .012, hypot(b[0] - a[0], b[1] - a[1]) + .2, 8), mat((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, 1, 1, 1, 0, 0, -atan2(b[0] - a[0], b[1] - a[1])), wht); } for (let i = 2; i < 13; i++) for (const e of [-1.9, 1.9]) { const a = f((i + 1) / N), b = [x - W * .55 + i / 13 * W * 1.4, y], l = hypot(b[0] - a[0], b[1] - a[1], e); buf('metal', 0, 0).add(new THREE.CylinderGeometry(.04, .04, l, 4), new THREE.Matrix4().lookAt(V(a[0], a[1], z), V(b[0], b[1], z + e), V(0, 1, 0)).multiply(new THREE.Matrix4().makeRotationX(PI / 2)).setPosition((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + e / 2), wht); } lamp(x, z, 17, [.8, .9, 1], 1); }
@@ -139,7 +140,7 @@ function landmarks() {
   // south of the river
   row(1, -74.8, PI, 2, 7, 'pub'); hut(-7.6, -76, PI, 7, 9, 'pub'); small(-3, -95, .62, (x, y, z) => church(x, z, 28, 11, 12, 0, '#cfc3ac', 1, 11));
   small(-14, -107, .5, (x, y, z) => { mark(x, z, 44, 30); box('brick', x, y, z, 22, 20, 20, 0, BRICK[0], .4); for (let f = 0; f < 4; f++) for (let i = -3; i <= 3; i++) for (let s = 0; s < 4; s++) win(x, y + 1.6 + f * 4.6, z, s * PI / 2, s % 2 ? 11 : 10, i * 2.8, 1.6, 2.6, 0, WHITE, rnd()); cyl('glass', x, y + 20, z, 6, 6.6, 5, '#cdeef4', 28); cyl('metal', x, y + 25, z, 7.2, 7.2, .7, '#fbf7ee', 28); roof(x, z, 22, 20, 0, y + 20); for (const i of [-5, 2]) { cyl('steel', x + 15.5, y, z + i, 3, 3, 16, '#e3e8e8'); dome('steel', x + 15.5, y + 16, z + i, 3, 2, '#e3e8e8'); } cyl('brick', x - 15, y, z, 1.9, 1.3, 34, '#c26a50', 16); glow(x, y + 27, z, 4, [1, .9, .7]); lamp(x, z + 14, 30, [1, .7, .4]); vents.push(kx(x - 15, y + 35, z)); });
-  small(-24, -69.6, .4, (x, y, z) => { mark(x, z, 74, 60); parks.push({ x, z, w: 0, d: 0 }); aviva({ ground: pitch('aviva'), x, y, z, buf, box, beam, glow, lamp, roof }); });
+  small(-14, -33.4, .4, (x, y, z) => { mark(x, z, 74, 60); parks.push({ x, z, w: 0, d: 0 }); aviva({ ground: pitch('aviva'), x, y, z, buf, box, beam, glow, lamp, roof }); });
   small(117, -61, .52, (x, y, z) => { cyl('stone', x, y, z, 10, 8, 2, '#d9d1c2', 4); buf('flood', 0, 0).add(new THREE.CylinderGeometry(1.7, 3.2, 40, 4), mat(x, y + 22, z, 1, 1, 1, PI / 4), st); spire('flood', x, y + 42, z, 2.4, 3.6, '#ddd3c0'); roof(x, z, 4, 4, 0, y + 45); lamp(x, z, 20, [1, .85, .6]); mark(x, z, 20); });
   // Dun Laoghaire
   strip('stone', [[-47, -1], [-38, 11], [-40, 24], [-49, 31]], 1.7, 3, 8, gran); small(-49.5, 31.5, .8, (x, y, z) => { K.y = 3; lighthouse(x, z, 3, '#fbf7ee', 9, 1); }); strip('stone', [[-68, 22], [-60, 34], [-55, 36]], 1.7, 3, 8, gran); small(-55, 36.4, .75, (x, y, z) => { K.y = 3; lighthouse(x, z, 3, '#d8432f', 7); });
@@ -181,7 +182,7 @@ function planting() { const { B, sdf, ground, slope, tint, GW } = L.OLD;
 }
 // ---- what lies beneath
 const kelp = [], coral = [], bedrock = [];
-function street() { const keep = L.reseed(1922), was = blooms.length; oconnell({ box, buf, gable, cyl, dome, beam, win, mark, roof, lamp, glow, house, small, mat, WHITE, ground, rnd }); L.reseed(keep); const within = (x, z, r) => (x > 48 - r && x < 81.5 + r && z > -84 - r && z < -67.6 + r) || (x > 45 - r && x < 82 + r && z > -99.5 - r && z < -90.6 + r) || hypot(x - 46.4, z + 77.4) < 3 + r || hypot(x - 91.2, z + 93.4) < 2.5 + r; for (const t of trees) if (within(t[0], t[1], t[2] * .7)) t[2] = .01; for (const b of blooms) if (within(b[0], b[1], .3)) b[2] = .01; }
+function street() { const keep = L.reseed(1922), was = blooms.length; docks({ box, buf, cyl, beam, win, mark, roof, lamp, glow, mat, WHITE, rnd, trees, surface }); oconnell({ box, buf, gable, cyl, dome, beam, win, mark, roof, lamp, glow, house, small, mat, WHITE, ground, rnd }); L.reseed(keep); for (const t of trees) if (hypot(t[0] - SHOP.x, t[1] - SHOP.z) < 7) t[2] = .01; for (const b of blooms) if (hypot(b[0] - SHOP.x, b[1] - SHOP.z) < 5) b[2] = .01; const within = (x, z, r) => (x > 48 - r && x < 81.5 + r && z > -84 - r && z < -67.6 + r) || (x > 45 - r && x < 82 + r && z > -99.5 - r && z < -90.6 + r) || hypot(x - 46.4, z + 77.4) < 3 + r || hypot(x - 91.2, z + 93.4) < 2.5 + r || (x > -43 && x < -17 && z > -82.5 && z < -58) || (abs(x + 14) < 16 + r && abs(z + 33.4) < 13.5 + r) || L.river(x, z) < .8 + r; for (const t of trees) if (within(t[0], t[1], t[2] * .7)) t[2] = .01; for (const b of blooms) if (within(b[0], b[1], .3)) b[2] = .01; }
 function brazil() { if (!L.FAR) return; // it has its own run of luck, so nothing in Dublin is dealt differently
   const keep = L.reseed(20710), slate = [...SLATE]; for (const b of boulders) if (L.brasil(b[0], b[2]) > 1.5) b[1] = -900;
   L.unfold(); streets({ buf, box, mark, post, roof, lamp }, 1); const was = [flora, blooms, palms, boulders, mills, beams].map(l => l.length); OFF = L.OZ;
@@ -325,10 +326,10 @@ for (const e of L.roads.edges) line(e.p.map(q => [q.x, q.z]), e.w + (e.kind === 
 
 
   for (const h of hedge) if (Math.abs(h[0] - STUDIO.x) < 5.6 && Math.abs(h[2] - STUDIO.z) < 5) h[1] = -900;
-  { const { x, z } = PLOT; for (const h of hedge) if (Math.abs(h[0] - x) < 7.5 && h[2] > z - 5.4 && h[2] < z + 4) h[1] = -900; }
+  for (const { x, z } of [PLOT, SHOP]) { for (const h of hedge) if (Math.abs(h[0] - x) < 7.5 && h[2] > z - 5.4 && h[2] < z + 4) h[1] = -900; }
   
   for (const [x, z, s, t] of [...trees, ...flora]) if (s > .5) lump(x, ground(x, z) + s * (t === 3 ? 1.1 : [0, 7, 10, 11].includes(t) ? .55 : .95), z, s * .55); for (const [x, y, z, s] of boulders) if (y > -1 && s > 1.3) lump(x, y, z, s * .62);
-  return { root, surface, solid, hit, stand, match: id => grounds[id] && laid(grounds[id]), cap: (x, z, w, d, y) => roof(x, z, w, d, 0, y), beams: beamO, vents, pots, lawn, mills, pasture, posts, trees, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
+  return { root, surface, solid, hit, stand, match: id => grounds[id] && laid(grounds[id]), cap: (x, z, w, d, y, r = 0) => roof(x, z, w, d, r, y), wall: g => g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.castShadow) return; const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); index({ attributes: { position: q.attributes.position } }, []); }), beams: beamO, vents, pots, lawn, mills, pasture, posts, trees, count: { trees: trees.length, blooms: blooms.length, rocks: boulders.length, kelp: kelp.length, coral: coral.length } };
 }
 
 // ---- things the bay has swallowed
