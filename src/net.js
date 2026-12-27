@@ -20,12 +20,12 @@ const FLY = 0, PERCH = 1, WET = 2, DART = 3, CAR = 4, GONE = 5, DRONE = 6, SLEIG
 const scarfG = new THREE.TorusGeometry(.104, .03, 9, 26).scale(1, 1.05, .8).rotateX(-.55).translate(0, .072, .31), tailG = new THREE.BoxGeometry(.055, .15, .022).translate(0, -.07, 0).rotateZ(.35).rotateX(-.2).translate(.075, .02, .375);
 export function scarf(bird, sky, c) { const m = sky.haze(new THREE.MeshStandardMaterial({ color: c, roughness: .9 })); for (const g of [scarfG, tailG]) { const o = new THREE.Mesh(g, m); o.castShadow = true; bird.b.add(o); } return m; }
 
-const FLEET = 70;
+const FLEET = 82;
 export class Net {
   pals = new Map(); shirts = new Map();
   constructor(w) { // w: what it needs from the game
     Object.assign(this, w); this.id = 0; this.others = new Map(); this.signs = new Map(); this.loot = new Map(); this.host = this.driver = this.pilot = 0; this.on = false; this.sent = 0; this.said = ''; this.drops = []; this.tries = 0; this.pend = 0; this.clock = 0; this.url = w.dev?.server ?? document.querySelector('meta[name=islands]')?.content.trim(); this.tags = document.getElementById('flock');
-    const order = ['bus', 'hatch', 'saloon', 'suv', 'taxi', 'van', 'garda', 'amb', 'onibus2', 'hatch2', 'saloon2', 'suv2', 'taxi2', 'van2'], base = {}; let n = 0; [6, 9, 6, 6, 5, 4, 1, 1, 7, 9, 5, 4, 4, 3].forEach((k, i) => { base[order[i]] = n; n += k; }); this.cars = []; for (const c of w.traffic.c) this.cars[c.no = base[c.key] + c.i] = c; this.nodes = w.traffic.nodes; this.edges = roads.edges;
+    const order = ['bus', 'hatch', 'saloon', 'suv', 'taxi', 'van', 'garda', 'amb', 'onibus2', 'hatch2', 'saloon2', 'suv2', 'taxi2', 'van2'], base = {}; let n = 0; [6, 9, 6, 6, 5, 4, 1, 1, 9, 12, 8, 6, 5, 4].forEach((k, i) => { base[order[i]] = n; n += k; }); this.cars = []; for (const c of w.traffic.c) this.cars[c.no = base[c.key] + c.i] = c; this.nodes = w.traffic.nodes; this.edges = roads.edges;
     document.addEventListener('visibilitychange', () => { clearTimeout(this.nap); if (document.hidden) { this.sleep(true); this.nap = setTimeout(() => this.ws?.close(), 90000); } else { this.sleep(false); this.join(); } });
   }
   get alone() { return !this.on || !this.others.size; }
