@@ -1,15 +1,15 @@
 // The studio the miniature sits in: backdrop, soft light, and the block of water you can see into.
 import * as THREE from 'three';
-import { CX, CZ, RAD } from './layout.js';
+import { FAR, CX, CZ, RAD } from './layout.js';
 export const BASE = -86;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = () => new THREE.Color();
 export const G = {
   key: { value: V3(0, 1, 0) }, glow: { value: C() }, night: { value: 0 }, wet: { value: 0 }, time: { value: 0 }, wind: { value: V3(1, 0, .3) }, lampT: { value: null }, landT: { value: null }, box: { value: new THREE.Vector4() }, sea: { value: 0 }, lit: { value: .6 },
-  bgA: { value: C() }, bgM: { value: C() }, bgB: { value: C() }, wTop: { value: C() }, wDeep: { value: C() }, amp: { value: .5 }, snowed: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
+  bgA: { value: C() }, bgM: { value: C() }, bgB: { value: C() }, wTop: { value: C() }, wDeep: { value: C() }, amp: { value: .5 }, snowed: { value: 0 }, look: { value: 0 }, res: { value: new THREE.Vector2(1, 1) },
 };
 const WAVE = 'uniform float sea,amp; float wave(vec2 p){ return amp*(sin(p.x*.11+time*.9)*.45+sin(p.y*.15-time*1.1+p.x*.05)*.35+sin((p.x-p.y)*.23+time*1.5)*.2); }';
 export const COMMON = /* glsl */`
-uniform vec3 key,glow,bgA,bgM,bgB,wTop,wDeep; uniform float night,wet,snowed; uniform sampler2D lampT,landT; uniform vec4 box; uniform vec2 res;
+uniform vec3 key,glow,bgA,bgM,bgB,wTop,wDeep; uniform float night,wet,snowed,look; uniform sampler2D lampT,landT; uniform vec4 box; uniform vec2 res;
 #define CC vec2(${CX.toFixed(1)},${CZ.toFixed(1)})
 #define RAD ${RAD.toFixed(1)}
 vec2 drum(vec3 ro,vec3 rd,float top){ vec2 p=ro.xz-CC; float a=max(1e-7,dot(rd.xz,rd.xz)),b=dot(p,rd.xz),h=b*b-a*(dot(p,p)-RAD*RAD); if(h<0.) return vec2(1e9,-1e9); h=sqrt(h); float y0=(-86.-ro.y)/rd.y,y1=(top-ro.y)/rd.y; return vec2(max((-b-h)/a,min(y0,y1)),min((-b+h)/a,max(y0,y1))); }
@@ -26,7 +26,7 @@ vec3 sunk(vec3 c, vec3 w){ vec3 ro=cameraPosition,rd=w-ro; float D=length(rd); r
 vec3 haze(vec3 c, vec3 w){ return (w.y<sea-.02&&length(w.xz-CC)<RAD+.5)||(cameraPosition.y<sea&&length(cameraPosition.xz-CC)<RAD)?sunk(c,w):c; }
 vec3 lamps(vec3 w){ vec2 u=mapUV(w.xz); float g=max(textureLod(landT,u,0.).r,-1.); vec3 l=textureLod(lampT,u,0.).rgb; l/=1.+.55*max(0.,l.g-.22)*2.2; return l*night*1.5*exp(-max(0.,w.y-g)/6.); }`;
 
-const share = () => ({ key: G.key, glow: G.glow, night: G.night, wet: G.wet, lampT: G.lampT, landT: G.landT, box: G.box, time: G.time, wind: G.wind, lit: G.lit, sea: G.sea, bgA: G.bgA, bgM: G.bgM, bgB: G.bgB, wTop: G.wTop, wDeep: G.wDeep, amp: G.amp, res: G.res, snowed: G.snowed });
+const share = () => ({ key: G.key, glow: G.glow, night: G.night, wet: G.wet, lampT: G.lampT, landT: G.landT, box: G.box, time: G.time, wind: G.wind, lit: G.lit, sea: G.sea, bgA: G.bgA, bgM: G.bgM, bgB: G.bgB, wTop: G.wTop, wDeep: G.wDeep, amp: G.amp, res: G.res, snowed: G.snowed, look: G.look });
 export class Studio {
   constructor(renderer, scene) {
     this.r = renderer; 
@@ -62,9 +62,10 @@ export class Studio {
   haze(mat, extra, snow = 0) {
     mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, share());
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHz; uniform float time; uniform vec3 wind;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 hz=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n hz=instanceMatrix*hz;\n#endif\n vHz=(modelMatrix*hz).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHz; uniform float time,lit;' + COMMON).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,roughnessFactor*.45,wet); diffuseColor.rgb*=1.-.18*wet;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHz; uniform float time,lit;' + COMMON).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,roughnessFactor*.45,wet); diffuseColor.rgb*=1.-.18*wet;\n if(look>.5){\n#if defined(USE_BUMPMAP)&&defined(USE_COLOR)\n diffuseColor.rgb=vColor.rgb*.93;\n#endif\n float gy=dot(diffuseColor.rgb,vec3(.3,.59,.11)); if(look<1.5){ roughnessFactor=1.; diffuseColor.rgb=mix(mix(vec3(gy),diffuseColor.rgb,.92),vec3(.86,.72,.60),.14)*1.08; } else if(look<2.5){ roughnessFactor=.13; diffuseColor.rgb=max(vec3(0.),mix(vec3(gy),diffuseColor.rgb,1.5))*1.06; } else if(look<3.5){ roughnessFactor=1.; diffuseColor.rgb=max(vec3(0.),mix(vec3(gy),diffuseColor.rgb,1.35)); } else roughnessFactor=1.; }')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(look>.5&&look<1.5){ vec3 q=vHz*1.15,th=vec3(vnz(q.yz)+.5*vnz(q.yz*3.1),vnz(q.zx+7.)+.5*vnz(q.zx*3.1),vnz(q.xy+3.)+.5*vnz(q.xy*3.1))-.75; normal=normalize(normal+(viewMatrix*vec4(th,0.)).xyz*.85); }')
         .replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*lamps(vHz); if(vHz.y<sea) outgoingLight+=diffuseColor.rgb*(glow*1.1+bgA*.3)*(1.-.8*riv(vHz.xz))*caus((vHz.xz+key.xz/max(.35,key.y)*(sea-vHz.y))/44.)*exp((vHz.y-sea)*.022);\n#include <opaque_fragment>\n gl_FragColor.rgb=haze(gl_FragColor.rgb,vHz);'); if (snow) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
- if(snowed>.004){ float up=inverseTransformDirection(normal,viewMatrix).y,sn=smoothstep(.34,.74,up+(vnz(vHz.xz*1.3)-.5)*.34)*smoothstep(.3,1.1,vHz.y-sea)*snowed*smoothstep(-204.,-196.,vHz.z)${snow < 1 ? `*smoothstep(${(.9 - snow).toFixed(2)},${(1.25 - snow).toFixed(2)},vnz(vHz.xz*.42)*.7+vnz(vHz.zx*1.9)*.3+.12)` : ''}; sn=min(max(sn,0.),1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.87),sn*.96); roughnessFactor=mix(roughnessFactor,.86,sn); metalnessFactor*=1.-sn; }`); extra?.(sh); };
+ if(snowed>.004){ float up=inverseTransformDirection(normal,viewMatrix).y,sn=smoothstep(.34,.74,up+(vnz(vHz.xz*1.3)-.5)*.34)*smoothstep(.3,1.1,vHz.y-sea)*snowed${FAR ? '*smoothstep(-204.,-196.,vHz.z)' : ''}${snow < 1 ? `*smoothstep(${(.9 - snow).toFixed(2)},${(1.25 - snow).toFixed(2)},vnz(vHz.xz*.42)*.7+vnz(vHz.zx*1.9)*.3+.12)` : ''}; sn=min(max(sn,0.),1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.87),sn*.96); roughnessFactor=mix(roughnessFactor,.86,sn); metalnessFactor*=1.-sn; }`); extra?.(sh); };
     mat.customProgramCacheKey = () => (extra ? extra.toString() : 'plain') + '|' + snow; return mat;
   }
 }

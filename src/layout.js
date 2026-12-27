@@ -10,9 +10,12 @@ export const vn = (x, y) => { const X = floor(x), Y = floor(y), a = x - X, b = y
 export const fbm = (x, y, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * vn(x, y); x = x * 2.03 + 17; y = y * 2.03 + 5; a *= .5; } return s; };
 
 
+// Brazil is only made when the keeper has it switched on. When it is off, none of it is worked out, built or drawn
+const told = await Promise.resolve(globalThis.WORLD).catch(() => null), last = (() => { try { return JSON.parse(localStorage.getItem('dublin-scene')); } catch { return null; } })();
+export const FAR = (globalThis.DUBLIN_DEV?.brazil ?? globalThis.BRAZIL ?? (told ?? last)?.brazil) === 'on';
 // the round of sea it all sits in
 // Dublin was a round of its own first (C0); Brazil was put at its back later, and the round grew to hold them both. They touch at the front
-export const C0 = { x: -6, z: -14, r: 204 }, CX = -6, CZ = -124, RAD = 314, DEEP = -72, OZ = -46; // Brazil is drawn in its own numbers and set down this much further back, with the sea between
+export const C0 = { x: -6, z: -14, r: 204 }, CX = -6, CZ = FAR ? -124 : C0.z, RAD = FAR ? 314 : C0.r, DEEP = -72, OZ = -46; // Brazil is drawn in its own numbers and set down this much further back, with the sea between
 // Brazil was sketched small, then stretched so the two countries have the same land
 export const P = (x, z, ...r) => [x * 1.25, -142 + (z + 142) * 1.62, ...r];
 export const inside = (x, z, m = 0) => (x - CX) ** 2 + (z - CZ) ** 2 < (RAD - m) ** 2;
@@ -128,7 +131,7 @@ for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
   const k = j * gw + i, x = nB.x0 + i * CELL, z = nB.z0 + j * CELL, a = i - oi, b = j - oj, was = a >= 0 && b >= 0 && a < W && b < H, q = b * W + a, far = was ? 0 : hypot(max(B.x0 - x, 0, x - B.x1), max(B.z0 - z, 0, z - B.z1));
   if (!was && (x - CX) ** 2 + (z - CZ) ** 2 > (RAD + 5) ** 2) { sN[k] = -90; hN[k] = DEEP; continue; }
   let d0 = was ? sdfA[q] : sdf(x, z) - far, h0 = was ? hgt[q] : DEEP + 9 + 24 * fbm(x * .035 + 7, z * .035) + 3 * fbm(x * .12, z * .12); if (was) tN[k] = tint[q];
-  sN[k] = d0; hN[k] = h0; const w = z - OZ; if (w > -118 || w < -408 || abs(x) > 256 || d0 > 14) continue;
+  sN[k] = d0; hN[k] = h0; const w = z - OZ; if (!FAR || w > -118 || w < -408 || abs(x) > 256 || d0 > 14) continue;
   const d = brD(x, w); bN[k] = d; if (d < -46) continue; const n = fbm(x * .035 + 7, z * .035), n2 = fbm(x * .12, z * .12), N = north(x); let h;
   if (d < 0) { const p = -d, D = sm(-40, 44, x); h = mix(mix(-1.5 - 3 * sm(0, 3, p), -.4 - p * .13, D), DEEP + 9 + 24 * n + 3 * n2, sm(mix(1, 9, D), mix(15, 38, D), p + (n2 - .5) * 7)); if (d0 <= 0) { h = max(h, h0); } else h = h0; }
   else {
@@ -146,7 +149,7 @@ const groundN = (x, z) => x < nB.x0 || x > nB.x1 || z < nB.z0 || z > nB.z1 ? DEE
   const N2 = { consolacao: [-84, -206], trianon: [-54, -206], paraiso: [-12, -206], perdizes: [-109, -226], augusta: [-54, -226.5], bras: [-11, -226], republica: [-54, -247], pinacoteca: [-13, -246], natal: [31, -207], ponta: [40, -235], tirol: [56, -189], pium: [87, -239], touros: [163, -186] };
   for (const k in N2) N2[k] = P(...N2[k]);
   for (const k in N2) join(k, N2[k][0], N2[k][1] + OZ);
-  const E2 = [
+  if (!FAR) for (const k in N2) delete roads.nodes[k]; const E2 = !FAR ? [] : [
     ['consolacao', 'trianon', []], ['trianon', 'paraiso', []], ['trianon', 'augusta', []], ['augusta', 'republica', []], ['republica', 'pinacoteca', []], ['pinacoteca', 'bras', []], ['bras', 'paraiso', []],
     ['consolacao', 'perdizes', [[-98, -206], [-107, -211]]], ['perdizes', 'republica', [[-108, -238], [-100, -246], [-84, -248], [-68, -247.5]]], ['perdizes', 'augusta', [[-92, -226.5], [-72, -226.5]]], ['augusta', 'bras', [[-32, -226.5]]],
     ['republica', 'pinacoteca', [[-53.5, -257], [-46, -265], [-30, -267], [-16, -262], [-13, -254]]], ['consolacao', 'trianon', [[-86, -192], [-81, -182], [-69, -178.5], [-58, -181], [-53, -192]]],
@@ -154,7 +157,7 @@ const groundN = (x, z) => x < nB.x0 || x > nB.x1 || z < nB.z0 || z > nB.z1 ? DEE
     ['pium', 'touros', [[100, -238], [118, -234], [134, -222], [146, -210], [156, -199]]], ['tirol', 'touros', [[66, -176], [82, -169], [102, -168], [126, -169], [146, -173]]]].map(([a, b, m]) => [a, b, m.map(q => P(...q))]);
   for (const [a, b, mid] of E2) { const raw = spline([N2[a], ...mid, N2[b]], false, 1), acc = [0]; for (let i = 1; i < raw.length; i++) acc.push(acc[i - 1] + hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1])); const L = acc.at(-1), n = Math.round(L), p = []; let j = 0; for (let i = 0; i <= n; i++) { const t = L * i / n; while (j < raw.length - 2 && acc[j + 1] < t) j++; const k = (t - acc[j]) / (acc[j + 1] - acc[j] || 1), x = mix(raw[j][0], raw[j + 1][0], k), z = mix(raw[j][1], raw[j + 1][1], k), wet = canal(x, z) < 1.6; p.push({ x, z: z + OZ, wet, fix: wet, y: wet ? 7.3 : max(4.3, groundN(x, z + OZ)) }); }
     tie({ a, b, kind: 'city', w: 4.6, p, L, d: L / n, xs: [], i: roads.edges.length, br: 1 }); }
-  const fresh = roads.edges.filter(e => e.br); for (const k in N2) { const n = roads.nodes[k]; n.y = n.e.reduce((y, [e, d]) => y + (d > 0 ? e.p[0] : e.p.at(-1)).y, 0) / n.e.length; }
+  const fresh = roads.edges.filter(e => e.br); if (FAR) for (const k in N2) { const n = roads.nodes[k]; n.y = n.e.reduce((y, [e, d]) => y + (d > 0 ? e.p[0] : e.p.at(-1)).y, 0) / n.e.length; }
   for (const e of fresh) { const P = e.p, pin = () => { P[0].y = roads.nodes[e.a].y; P.at(-1).y = roads.nodes[e.b].y; }; pin(); for (let q = 0; q < 220; q++) { const c = P.map(v => v.y); for (let i = 1; i < P.length - 1; i++) if (!P[i].fix) P[i].y = (c[i - 1] + c[i] + c[i + 1]) / 3; } pin(); P.forEach((q, i) => { const a = P[max(0, i - 1)], b = P[min(P.length - 1, i + 1)], l = hypot(b.x - a.x, b.z - a.z) || 1; q.tx = (b.x - a.x) / l; q.tz = (b.z - a.z) / l; }); }
   // cut and fill: the ground is shaped to the road, never the road draped on the ground
   const rY = new Float32Array(gw * gh); rN = new Float32Array(gw * gh).fill(1e3); for (const e of fresh) for (const q of e.p) { if (q.wet) continue; const I = Math.round((q.x - nB.x0) / CELL), J = Math.round((q.z - nB.z0) / CELL); for (let b = -10; b <= 10; b++) for (let a = -10; a <= 10; a++) { const i = I + a, j = J + b; if (i < 0 || j < 0 || i >= gw || j >= gh) continue; const k = j * gw + i, d = hypot(nB.x0 + i * CELL - q.x, nB.z0 + j * CELL - q.z); if (d < rN[k]) { rN[k] = d; rY[k] = q.y; } } }
@@ -162,5 +165,5 @@ const groundN = (x, z) => x < nB.x0 || x > nB.x1 || z < nB.z0 || z > nB.z1 ? DEE
 let whole = false; export const unfold = () => { whole = true; }; // Dublin is planted before Brazil's roads are there to be avoided
 export const roadDist = (x, z) => min(roadD0(x, z), !whole || z > -190 ? 1e3 : bilN(rN, x, z));
 // how far into Brazil a spot is, and less than nothing in Dublin or at sea
-export const brasil = (x, z) => z > -186 ? -99 : bilN(bN, x, z);
+export const brasil = (x, z) => !FAR || z > -186 ? -99 : bilN(bN, x, z);
 export { CELL, OLD, nB as B, hN as heights, gw as GW, gh as GH, tN as tint, groundN as ground, sdfN as sdf, slopeN as slope };

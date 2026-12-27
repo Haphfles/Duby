@@ -2,7 +2,7 @@
 // Every nest is marked on the map, with how long its owner has been away, and can be taken down
 import * as THREE from 'three';
 import { HUES } from './net.js';
-import { ROWS, SKY, scene } from './scene.js';
+import { ROWS, SKY, LOOK, scene } from './scene.js';
 const P = new THREE.Vector3(), PASS = 'dublin-keeper', ago = t => { const h = (Date.now() - t) / 36e5; return h < 1.5 ? 'here now or just left' : h < 24 ? `${Math.round(h)} hours ago` : h < 48 ? 'yesterday' : `${Math.floor(h / 24)} days ago`; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const saved = v => { try { return v === undefined ? sessionStorage.getItem(PASS) : v ? sessionStorage.setItem(PASS, v) : sessionStorage.removeItem(PASS); } catch { return null; } };
@@ -20,9 +20,9 @@ export class Keeper {
   }
   // how the island looks, for everybody
   dress(set) {
-    const q = scene(set), sky = el('div'), put = (k, v) => this.net.tell({ t: 'dress', k, v }), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; sky.id = 'ksky'; this.set.hidden = false;
-    for (const [id, name, d] of SKY) { const b = el('button', 'ic' + (q.sky === id ? ' now' : '')); b.innerHTML = svg(d); b.dataset.tip = name; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', q.sky === id); b.onclick = () => put('sky', id); sky.append(b); }
-    this.set.replaceChildren(sky, ...ROWS.map(r => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.checked = q[r.id] === 'on'; i.onchange = () => put(r.id, i.checked ? 'on' : 'off'); l.innerHTML = svg(`<path d="${r.icon}"/>`); l.append(el('span', '', r.name), i); return l; }));
+    const q = scene(set), sky = el('div'), put = (k, v) => this.net.tell({ t: 'dress', k, v }), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; const look = el('div'); sky.className = look.className = 'kpick'; this.set.hidden = false;
+    for (const [box, k, list] of [[sky, 'sky', SKY], [look, 'look', LOOK]]) for (const [id, name, d] of list) { const b = el('button', 'ic' + (q[k] === id ? ' now' : '')); b.innerHTML = svg(d); b.dataset.tip = name; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', q[k] === id); b.onclick = () => put(k, id); box.append(b); }
+    this.set.replaceChildren(sky, look, ...ROWS.map(r => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.checked = q[r.id] === 'on'; i.onchange = () => put(r.id, i.checked ? 'on' : 'off'); l.innerHTML = svg(`<path d="${r.icon}"/>`); l.append(el('span', '', r.name), i); return l; }));
   }
   draw(nests) {
     this.map.replaceChildren(); this.list.replaceChildren(el('li', 'k0', nests.length ? `${nests.length} ${nests.length === 1 ? 'nest' : 'nests'}` : 'No nests yet')); this.pins = nests.map(q => {
