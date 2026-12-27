@@ -9,11 +9,15 @@ const saved = v => { try { return v === undefined ? sessionStorage.getItem(PASS)
 export class Keeper {
   constructor(net) {
     this.net = net; this.pins = []; this.asked = false; const b = this.box = el('div'); b.id = 'keeper'; this.map = el('div'); this.map.id = 'kpins'; document.body.append(this.map, b); net.admin = m => this.hear(m);
-    this.form = el('form'); const i = this.input = el('input'), n = this.note = el('p'), go = el('button', '', 'Open'); i.type = 'password'; i.placeholder = 'Pass phrase'; i.autocomplete = 'current-password'; i.setAttribute('aria-label', 'Pass phrase'); this.form.append(i, go, n); this.form.onsubmit = e => { e.preventDefault(); this.asked = true; this.pass = i.value.trim(); n.textContent = ''; this.ask(); }; b.append(this.form); this.set = el('div'); this.set.id = 'kset'; this.set.hidden = true; this.list = el('ul'); b.append(this.set, this.list); this.pass = saved();
+    this.form = el('form'); const i = this.input = el('input'), n = this.note = el('p'), go = el('button', '', 'Open'); i.type = 'password'; i.placeholder = 'Pass phrase'; i.autocomplete = 'current-password'; i.setAttribute('aria-label', 'Pass phrase'); this.form.append(i, go, n); this.form.onsubmit = e => { e.preventDefault(); this.asked = true; this.pass = i.value.trim(); n.textContent = ''; this.ask(); }; b.append(this.form); this.set = el('div'); this.set.id = 'kset'; this.set.hidden = true; this.wait = el('div'); this.wait.id = 'kwait'; this.list = el('ul'); b.append(this.set, this.wait, this.list); setInterval(() => { if (this.form.hidden && !b.hidden && !document.hidden) this.ask(); }, 20000); this.pass = saved();
     b.addEventListener('keydown', e => e.stopPropagation());
   }
   ask() { if (!this.pass) return; if (!this.net.on) { this.note.textContent = 'Not connected to the server yet'; return; } this.net.tell({ t: 'admin', key: this.pass }); }
-  hear(m) { if (m.no) { this.note.textContent = m.no; saved(''); return; } saved(this.pass); this.input.value = ''; this.form.hidden = true; if (m.scene) this.dress(m.scene); this.draw(m.nests); }
+  hear(m) { if (m.no) { this.note.textContent = m.no; saved(''); return; } saved(this.pass); this.input.value = ''; this.form.hidden = true; if (m.scene) this.dress(m.scene); this.shirts(m.designs ?? []); this.draw(m.nests); }
+  // shirts people drew, waiting for a yes
+  shirts(l) {
+    this.wait.replaceChildren(...l.map(d => { const o = el('div', 'kd'), p = el('div', 'kp'), t = el('div', 'kn'), say = (yes, name, icon) => { const b = el('button', 'ic'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`; b.setAttribute('aria-label', `${name} ${d.name}’s shirt`); b.dataset.tip = name; b.onclick = () => { o.remove(); this.net.tell({ t: 'judge', k: d.k, v: d.v, yes }); }; return b; }; for (const s of [d.front, d.back]) if (/^data:image\/(webp|png);base64,/.test(s)) { const i = el('img'); i.src = s; i.alt = `Shirt drawn by ${d.name}`; p.append(i); } t.append(el('span', '', d.name), say(1, 'Approve', 'M5 12.500l4.500 4.500L19 7.500'), say(0, 'Refuse', 'M6 6l12 12M18 6 6 18')); o.append(p, t); return o; }));
+  }
   // how the island looks, for everybody
   dress(set) {
     const q = scene(set), sky = el('div'), put = (k, v) => this.net.tell({ t: 'dress', k, v }), svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; sky.id = 'ksky'; this.set.hidden = false;

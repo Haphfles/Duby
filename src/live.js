@@ -1,7 +1,7 @@
 // Real Dublin: clock, sun, moon, weather and Dublin Bay sea state.
 import { clamp, sm, mix } from './layout.js';
 import { AIR, SEA } from '../server/src/weather.js';
-const HERE = (/beforeidie\.live$/.test(location.hostname) ? '' : self.DUBLIN_DEV?.server?.replace(/^ws/, 'http') ?? 'https://duby.rafael19ferla.workers.dev') + '/weather';
+export const BASE = (/beforeidie\.live$/.test(location.hostname) ? '' : self.DUBLIN_DEV?.server?.replace(/^ws/, 'http') ?? 'https://duby.rafael19ferla.workers.dev'); const HERE = BASE + '/weather';
 const D = Math.PI / 180, LAT = 53.33, LON = -6.2;
 const { sin, cos, asin, atan2, floor, max } = Math;
 const days = ms => ms / 864e5 + 2440587.5 - 2451545;

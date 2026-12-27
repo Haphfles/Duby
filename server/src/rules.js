@@ -21,7 +21,7 @@ const take = (r, n) => { const k = Math.min(n, cap(r) - r.carry); r.carry += k; 
 export function earn(r, what, now, name) {
   const p = PAY[what]; if (!p || now - (r.at[what] ?? 0) < p[1]) return { no: '' };
   if (what === 'perch') { name = String(name).slice(0, 40); if (r.perches.includes(name) || r.perches.length > 11) return { no: '' }; r.perches.push(name); }
-  r.at[what] = now; const got = take(r, p[0]), over = p[0] - got; if (over && ERRANDS.includes(what)) { r.stash += over; return { got, sent: over }; } return got ? { got } : { full: 1 };
+  r.at[what] = now; const got = take(r, p[0]), over = p[0] - got; if (over) { r.stash += over; return { got, sent: over }; } return got ? { got } : { full: 1 };
 }
 export function bank(r) { const n = r.carry; r.stash += n; r.carry = 0; return { banked: n }; }
 // what is at home counts too: the shop sends a boy round for it
