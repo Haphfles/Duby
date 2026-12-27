@@ -2,7 +2,7 @@
 import { folk, skin, shade } from './folk.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { S, CX, CZ, RAD, inside, ground, roadDist, railAt, stations, PLAT, trackOff, rr, rnd, pick, clamp, sm, mix } from './layout.js';
+import { S, OZ, CX, CZ, RAD, inside, ground, roadDist, railAt, stations, PLAT, trackOff, rr, rnd, pick, clamp, sm, mix } from './layout.js';
 import { G, BASE } from './studio.js';
 import { dot } from './dart.js';
 import { Cars } from './traffic.js';
@@ -16,11 +16,11 @@ const keep = (x, z, m) => { const d = hypot(x - CX, z - CZ), k = d > RAD - m ? (
 const HELD = new THREE.Matrix4().makeTranslation(.16, -.02, -.02);
 export class People {
   constructor(scene, sky, city) {
-    this.N = 170; this.list = []; const mk = (g, v) => { const m = new THREE.InstancedMesh(g, sky.haze(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), this.N); m.castShadow = true; m.frustumCulled = false; for (let i = 0; i < this.N; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, col('#fff')); } scene.add(m); return m; };
+    this.N = 230; this.list = []; const mk = (g, v) => { const m = new THREE.InstancedMesh(g, sky.haze(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })), this.N); m.castShadow = true; m.frustumCulled = false; for (let i = 0; i < this.N; i++) { m.setMatrixAt(i, ZERO); m.setColorAt(i, col('#fff')); } scene.add(m); return m; };
     const g = folk(); g.setAttribute('act', this.act = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 4), 4)); this.act.setUsage(THREE.DynamicDrawUsage); this.body = mk(g); this.body.material = skin(sky); this.body.customDepthMaterial = shade(G.time);
     this.chips = mk(mergeGeometries([paint(T(new THREE.CylinderGeometry(.13, .07, .26, 8), 0, 1.14, .34), '#f3efe6'), paint(T(new THREE.CylinderGeometry(.134, .115, .08, 8), 0, 1.18, .34), '#d3252b'), ...[0, 1, 2, 3, 4].map(i => box(.035, .2, .035, cos(i * 1.3) * .06, 1.32, .34 + sin(i * 1.3) * .06, '#ffc93a', sin(i) * .4, 0, cos(i) * .4))]));
     // chip spots: places you would really be robbed
-    for (const [x, z, r, n] of [[-109, 41, 6, 6], [161, 52, 4, 4], [156, 79, 5, 3], [-40, 18, 5, 4], [-61, 33, 4, 3], [23, -84, 2, 2], [70, -89.4, 9, 6], [52, -83, 7, 5], [99, 14, 6, 6], [-10, -25, 8, 5], [147, 62, 5, 4], [-163, 76, 4, 2], [2, -80.6, 7, 5], [12, 40, 5, 2]]) for (let i = 0; i < n; i++) { let X = x * S, Z = z * S, y = -9, k = 0; do { const a = rnd() * 7, q = Math.sqrt(rnd()) * r; X = x * S + cos(a) * q; Z = z * S + sin(a) * q * .6; y = city.surface(X, Z); } while ((y < 1.2 || roadDist(X, Z) < 2.7 || y > 9 || abs(y - city.surface(X + 1, Z)) > .4 || (y > ground(X, Z) + .4 && !(y < 5.4))) && ++k < 40); if (k >= 40) continue; this.add({ x: X, y, z: Z, a: rnd() * 6, mode: 'stroll', hx: X, hz: Z, chips: i % 3 !== 2, t: rnd() * 8 }); }
+    for (const [x, z, r, n] of [[-109, 41, 6, 6], [161, 52, 4, 4], [156, 79, 5, 3], [-40, 18, 5, 4], [-61, 33, 4, 3], [23, -84, 2, 2], [70, -89.4, 9, 6], [52, -83, 7, 5], [99, 14, 6, 6], [-10, -25, 8, 5], [147, 62, 5, 4], [-163, 76, 4, 2], [2, -80.6, 7, 5], [12, 40, 5, 2], ...[[-69, -201.6, 12, 7], [-34, -202, 10, 6], [-50, -226, 5, 4], [-36, -244, 9, 5], [-10, -224, 5, 3], [-103, -224, 6, 3], [36, -222, 6, 4], [62, -232, 8, 4], [88, -262, 14, 8], [112, -244, 10, 6], [44, -262, 5, 4], [128, -230, 7, 4], [120, -167, 9, 3]].map(([x, z, r, n]) => [x, z + OZ, r, n])]) for (let i = 0; i < n; i++) { let X = x * S, Z = z * S, y = -9, k = 0; do { const a = rnd() * 7, q = Math.sqrt(rnd()) * r; X = x * S + cos(a) * q; Z = z * S + sin(a) * q * .6; y = city.surface(X, Z); } while ((y < 1.2 || roadDist(X, Z) < 2.7 || y > 9 || abs(y - city.surface(X + 1, Z)) > .4 || (y > ground(X, Z) + .4 && !(y < 5.4))) && ++k < 40); if (k >= 40) continue; this.add({ x: X, y, z: Z, a: rnd() * 6, mode: 'stroll', hx: X, hz: Z, chips: i % 3 !== 2, t: rnd() * 8 }); }
     this.city = city; this.waiting = stations.map((st, i) => [st.d].map(d => { const l = []; for (let k = 0; k < 5; k++) l.push(this.wait(i, d)); return { l, t: 0 }; }));
   }
   add(p) { if (this.list.length >= this.N) return null; p.i = this.list.length; const f = this.free?.pop(); if (f !== undefined) { p.i = f; this.list[f] = p; } else this.list.push(p); const c = col(pick(['#b8342c', '#24507a', '#2e2f36', '#d8b13a', '#3f6b4c', '#7a4a7c', '#c9c2b2', '#4b6f86', '#e07f3c', '#8a8f96', '#d66a8a'])); this.body.setColorAt(p.i, c); this.body.instanceColor.needsUpdate = true; p.h = rr(.9, 1.06); p.who = 1 + (p.i * 7 + (p.i / 5 | 0)) % 5 + (p.i * .618) % 1 * .98; p.ph = p.i; p.w = 0; return p; }
@@ -76,7 +76,7 @@ export class Air {
   }
   // snow comes down everywhere at once, from no height in particular, and thins out past the shore
   drift(dt, t, w, far) {
-    const A = this.snow.geometry.attributes.position, a = A.array; this.snow.material.size = far ? 1.75 : .55; this.snow.material.opacity = far ? .95 : .75; const put = (i, top) => { const g = rnd() * 6.2832, r = RAD * (Math.sqrt(rnd()) + (rnd() + rnd() - 1) * .22), o = i * 3; a[o] = CX + cos(g) * r; a[o + 2] = CZ + sin(g) * r; a[o + 1] = top; };
+    const A = this.snow.geometry.attributes.position, a = A.array; this.snow.material.size = far ? 1.75 : .55; this.snow.material.opacity = far ? .95 : .75; const put = (i, top) => { const g = rnd() * 6.2832, r = RAD * (Math.sqrt(rnd()) + (rnd() + rnd() - 1) * .22), o = i * 3; a[o] = CX + cos(g) * r; a[o + 2] = CZ + sin(g) * r; a[o + 1] = top; if (a[o + 2] < -198 && inside(a[o], a[o + 2])) put(i, top); }; // it does not snow in Brazil
     if (!this.lain) { this.lain = 1; for (let i = 0; i < this.n; i++) put(i, -30 + rnd() * 165); }
     for (let i = 0; i < this.n; i++) { const o = i * 3, f = 5.5 + (i % 11) * .45; a[o + 1] -= f * dt; a[o] += (w.x * .35 + sin(t * .9 + i) * 1.3) * dt; a[o + 2] += (w.z * .35 + cos(t * .7 + i * 1.3) * 1.3) * dt; const x = a[o], z = a[o + 2], lo = inside(x, z) ? max(ground(x, z), G.sea.value) : -46 - (i % 23); if (a[o + 1] < lo) put(i, 72 + rnd() * rnd() * 85); } A.needsUpdate = true;
   }

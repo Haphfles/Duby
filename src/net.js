@@ -20,11 +20,12 @@ const FLY = 0, PERCH = 1, WET = 2, DART = 3, CAR = 4, GONE = 5, DRONE = 6, SLEIG
 const scarfG = new THREE.TorusGeometry(.104, .03, 9, 26).scale(1, 1.05, .8).rotateX(-.55).translate(0, .072, .31), tailG = new THREE.BoxGeometry(.055, .15, .022).translate(0, -.07, 0).rotateZ(.35).rotateX(-.2).translate(.075, .02, .375);
 export function scarf(bird, sky, c) { const m = sky.haze(new THREE.MeshStandardMaterial({ color: c, roughness: .9 })); for (const g of [scarfG, tailG]) { const o = new THREE.Mesh(g, m); o.castShadow = true; bird.b.add(o); } return m; }
 
+const FLEET = 70;
 export class Net {
   pals = new Map(); shirts = new Map();
   constructor(w) { // w: what it needs from the game
     Object.assign(this, w); this.id = 0; this.others = new Map(); this.signs = new Map(); this.loot = new Map(); this.host = this.driver = this.pilot = 0; this.on = false; this.sent = 0; this.said = ''; this.drops = []; this.tries = 0; this.pend = 0; this.clock = 0; this.url = w.dev?.server ?? document.querySelector('meta[name=islands]')?.content.trim(); this.tags = document.getElementById('flock');
-    const order = ['bus', 'hatch', 'saloon', 'suv', 'taxi', 'van', 'garda', 'amb'], base = {}; let n = 0; [6, 9, 6, 6, 5, 4, 1, 1].forEach((k, i) => { base[order[i]] = n; n += k; }); this.cars = []; for (const c of w.traffic.c) this.cars[c.no = base[c.kind] + c.i] = c; this.nodes = w.traffic.nodes; this.edges = roads.edges;
+    const order = ['bus', 'hatch', 'saloon', 'suv', 'taxi', 'van', 'garda', 'amb', 'onibus2', 'hatch2', 'saloon2', 'suv2', 'taxi2', 'van2'], base = {}; let n = 0; [6, 9, 6, 6, 5, 4, 1, 1, 7, 9, 5, 4, 4, 3].forEach((k, i) => { base[order[i]] = n; n += k; }); this.cars = []; for (const c of w.traffic.c) this.cars[c.no = base[c.key] + c.i] = c; this.nodes = w.traffic.nodes; this.edges = roads.edges;
     document.addEventListener('visibilitychange', () => { clearTimeout(this.nap); if (document.hidden) { this.sleep(true); this.nap = setTimeout(() => this.ws?.close(), 90000); } else { this.sleep(false); this.join(); } });
   }
   get alone() { return !this.on || !this.others.size; }
@@ -98,7 +99,7 @@ export class Net {
     const a = new Uint8Array(b.buffer), s = String(a); const still = s === this.said; this.said = s; if (still && this.clock - (this.kept ?? -9) < 1.5) return; this.kept = this.clock; if (this.ws?.readyState === 1) this.ws.send(a);
   }
   clockwork() { const t = this.train, f = new Float32Array([t.s, t.v, t.dir, t.door, t.wantDoor, t.dwell ?? 0, t.next ?? -1, t.served ?? -1, t.at ?? -1]), a = new Uint8Array(4 + f.byteLength); a[0] = 2; a.set(new Uint8Array(f.buffer), 4); this.ws.send(a); }
-  streets() { const N = this.nodes, b = new DataView(new ArrayBuffer(2 + N.length * 2 + 38 * 8)); b.setUint8(0, 3); b.setUint8(1, N.length); N.forEach((n, i) => { b.setUint8(2 + i * 2, n.ph); b.setUint8(3 + i * 2, min(255, round(n.tm * 10))); }); for (let i = 0; i < 38; i++) { const c = this.cars[i], q = 2 + N.length * 2 + i * 8; if (!c) { b.setUint8(q, 255); continue; } b.setUint8(q, this.edges.indexOf(c.e)); b.setUint8(q + 1, (c.d > 0 ? 1 : 0) | (c.t ? 2 : 0) | (c.nx.d > 0 ? 4 : 0) | (c.pass ? 8 : 0)); b.setUint8(q + 2, this.edges.indexOf(c.nx.e)); b.setUint8(q + 3, round(c.v * 25)); b.setUint16(q + 4, round((c.t ? c.ts : c.s) * 100)); b.setUint16(q + 6, round(min(60, c.wait ?? 0) * 100)); } this.ws.send(b); }
+  streets() { const N = this.nodes, b = new DataView(new ArrayBuffer(2 + N.length * 2 + FLEET * 8)); b.setUint8(0, 3); b.setUint8(1, N.length); N.forEach((n, i) => { b.setUint8(2 + i * 2, n.ph); b.setUint8(3 + i * 2, min(255, round(n.tm * 10))); }); for (let i = 0; i < FLEET; i++) { const c = this.cars[i], q = 2 + N.length * 2 + i * 8; if (!c) { b.setUint8(q, 255); continue; } b.setUint8(q, this.edges.indexOf(c.e)); b.setUint8(q + 1, (c.d > 0 ? 1 : 0) | (c.t ? 2 : 0) | (c.nx.d > 0 ? 4 : 0) | (c.pass ? 8 : 0)); b.setUint8(q + 2, this.edges.indexOf(c.nx.e)); b.setUint8(q + 3, round(c.v * 25)); b.setUint16(q + 4, round((c.t ? c.ts : c.s) * 100)); b.setUint16(q + 6, round(min(60, c.wait ?? 0) * 100)); } this.ws.send(b); }
 
   // ---- in
   look(d) {
@@ -107,7 +108,7 @@ export class Net {
     else if (k === 3 && !this.runs) this.steer(d);
   }
   steer(d) { const n = d.getUint8(1), N = this.nodes; if (n !== N.length) return; for (let i = 0; i < n; i++) { N[i].ph = d.getUint8(2 + i * 2) % max(1, N[i].arms.length); N[i].tm = d.getUint8(3 + i * 2) / 10; }
-    for (let i = 0; i < 38; i++) { const c = this.cars[i], q = 2 + n * 2 + i * 8, e = this.edges[d.getUint8(q)], nx = this.edges[d.getUint8(q + 2)]; if (!c || !e || !nx) continue; const f = d.getUint8(q + 1), dir = f & 1 ? 1 : -1, t = !!(f & 2), s = d.getUint16(q + 4) / 100, same = c.e === e && c.d === dir && !!c.t === t, off = s - (t ? c.ts : c.s); c.v = d.getUint8(q + 3) / 25; c.wait = d.getUint16(q + 6) / 100;
+    for (let i = 0; i < FLEET; i++) { const c = this.cars[i], q = 2 + n * 2 + i * 8, e = this.edges[d.getUint8(q)], nx = this.edges[d.getUint8(q + 2)]; if (!c || !e || !nx) continue; const f = d.getUint8(q + 1), dir = f & 1 ? 1 : -1, t = !!(f & 2), s = d.getUint16(q + 4) / 100, same = c.e === e && c.d === dir && !!c.t === t, off = s - (t ? c.ts : c.s); c.v = d.getUint8(q + 3) / 25; c.wait = d.getUint16(q + 6) / 100;
       if (same && Math.abs(off) < 5 && c.nx.e === nx) { if (t) c.ts = clamp(c.ts + off * .4, 0, c.t.L - .01); else c.s += off * .4; } else { const far = !(same || (c.e === e && c.d === dir) || (c.nx.e === e && c.nx.d === dir)); c.e = e; c.d = dir; c.nx = { e: nx, d: f & 4 ? 1 : -1 }; this.traffic.put(c, t, s, far); } c.pass = f & 8 ? this.traffic.node(c) : null; } }
 
   // droppings from somebody else's gull: only for show, whoever dropped them does the counting
