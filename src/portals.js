@@ -14,9 +14,11 @@ export const STUDIO = { x: 60, z: -40.5 };
 const studio = () => { const P = [], bx = (w, h, d, x, y, z, c) => P.push(tint(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), c)), W = 6.4, D = 5; bx(W + .5, .5, D + .5, 0, -.42, 0, '#b9bcb8'); for (let f = 0; f < 3; f++) { const o = [0, .45, -.35][f], y = .08 + f * 2.35; bx(W, .2, D, o, y, 0, '#f1efe8'); bx(W - .3, 2.15, D - .3, o, y + .2, 0, ['#5f98a8', '#7fb6c4', '#6ca6b8'][f]); for (let i = 0; i <= 8; i++) for (const s of [-1, 1]) bx(.07, 2.15, .07, o - W / 2 + .16 + i * (W - .32) / 8, y + .2, s * (D / 2 - .13), '#28343a'); for (let i = 1; i < 6; i++) for (const s of [-1, 1]) bx(.07, 2.15, .07, o + s * (W / 2 - .13), y + .2, -D / 2 + i * D / 6, '#28343a'); for (const i of [1, 3, 6]) bx(.62, 1.75, .04, o - W / 2 + .57 + ((i + f * 2) % 8) * (W - .32) / 8, y + .4, D / 2 - .12, '#ffe3a6'); } bx(W + .1, .22, D + .1, -.35, 7.13, 0, '#f1efe8'); bx(1.3, 1.8, .16, 0, .1, D / 2 + .02, '#e8573f'); bx(1.8, .12, 1, 0, 2.05, D / 2 + .4, '#e8573f'); return mergeGeometries(P); };
 const letters = (o, scene, sky) => { const m = (t, w, h, col) => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.font = '800 230px Overpass,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(t, 256, 212); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), sky.haze(new THREE.MeshStandardMaterial({ map: x, alphaTest: .5, side: THREE.DoubleSide, roughness: .6, emissive: col, emissiveMap: x, emissiveIntensity: .35 }))); }; for (let i = 0; i < 5; i++) { const s = m('Aa', 5, 2.5, i ? '#8f2f20' : '#e8573f'); s.position.set(-.35, 8.42, 2.1 - i * .05); s.castShadow = !i; o.k.add(s); } return null; };
 
+// at home the other games are rooms of the same house
+export const at = (name, repo) => /beforeidie\.live$/.test(location.hostname) ? `${location.origin}/${name}/` : `https://haphfles.github.io/${repo}/`;
 export const PORTALS = [{
   id: 'surf', name: 'Surf', near: 'Go surfing',
-  url: 'https://haphfles.github.io/xxx/?play=1',
+  url: at('xxx', 'xxx') + '?play=1',
   icon: 'M17.500 3.500c1.800 5.500-1.200 12-9 17-1.300.8-2.700-.6-2-2C10 10.500 13 5.500 17.500 3.500ZM16.300 6.500 8.800 17.500M2.500 21.500c1.500-1.200 3-1.200 4.500 0',
   // the waterline on Dollymount strand
   spot(top) { let best = null; for (let a = 0; a < 6.28; a += .04) for (let r = 4; r < 34; r += .5) { const x = 97 + cos(a) * r, z = 14 + sin(a) * r, d = sdf(x, z), s = strand(x, z); if (d < 2.4 || d > 6 || s < .12 || hypot(x - 96, z - 14) < 9) continue; let busy = 0; for (const q of [2.5, 5, 7.5]) for (let k = 0; k < 6.2; k += .52) { const X = x + cos(k) * q, Z = z + sin(k) * q; if (sdf(X, Z) > 0 && top(X, Z) > ground(X, Z) + .8) busy += 4 / q; } let hid = 0; for (const h of [3, 5]) for (let k = 1; k < 26; k++) { const t = k / 30, X = x + (168 - x) * t, Z = z + (70 - z) * t; if (sdf(X, Z) > 0 && top(X, Z) > top(x, z) + h + (15 - h) * t) { hid++; break; } } for (const [X, Z] of [[96, -2], [101, 12], [103, 31]]) if (hypot(x - X, z - Z) < 5) hid++; const v = s * .5 - hid - busy * .12 - Math.abs(d - 3.2) * .1; if (!best || v > best.v) best = { v, x, z }; } return best; },
@@ -26,7 +28,7 @@ export const PORTALS = [{
   play: w => { const s = w.SURF; if (!s) return false; if (s.mode === 'menu' && !w.__off) { w.__off = 1; s.go(); } return s.mode === 'play'; },
 }, {
   id: 'pipa', name: 'Pipa', near: 'Fly the pipa',
-  url: 'https://haphfles.github.io/Pipa/?place=dublin&play=1',
+  url: at('pipa', 'Pipa') + '?place=dublin&play=1',
   icon: 'M12 2.500 19 8.200 12 16.500 5 8.200ZM12 2.500V16.500M5 8.200H19M12 16.500c2.200 1.800-2.200 3.200 0 5',
   reach: 8, // anywhere on the roof will do
   spot: () => ({ x: 38 * S, z: -92 * S }), // the top of Liberty Hall

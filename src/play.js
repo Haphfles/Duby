@@ -87,7 +87,7 @@ export class Roda {
     const at0 = this.blow ??= low ? 'rasteira' : pick(['armada', 'queixada', 'frente']); if (!this.sent && to * this.beat < CLIPS[at0].d * HIT[at0] / 1.05) { this.sent = true; this.go(this.b, at0, 1.05); this.fx('swish'); }
     if (!this.hit && to <= 0) { this.hit = true; const m = this.moved, d = m ? (this.target - m.at) * this.beat : 9, ok = m && m.k === (low ? 'jump' : 'esquiva') && d < .52; if (ok) { this.axe = min(10, this.axe + 1); this.open = true; ui.say(...(low ? ['Up and over', 'They are open now'] : ['Esquiva', 'They are open now']), 1.1); this.fx('click'); } else { this.life--; this.go(this.me, 'fall'); this.fx('squawk'); ui.say('Levanta', low ? 'Space, before the sweep lands' : 'C, before the kick lands', 1.5, 'red'); if (this.life <= 0) { this.done = true; setTimeout(() => this.on && this.lose(), 1500); } } this.draw(); }
   }
-  card(t, s) { this.ui.end(t, s, [['Learn capoeira in Volta do Mundo', () => { this.quit(); this.travel(); }, 1], ['Play again', () => this.start()], ['Fly off', () => this.quit()]]); }
+  card(t, s) { this.ui.end(t, s, [['Learn capoeira in Lukeni', () => { this.quit(); this.travel(); }, 1], ['Play again', () => this.start()], ['Fly off', () => this.quit()]]); }
   win() { this.fx('good'); this.earn('roda'); this.card('Axé!', '12 chips. The roda is glad you came'); }
   lose() { this.card('Good game', 'Everybody falls. You get up, and you go again'); }
   update(dt, t, cam) {

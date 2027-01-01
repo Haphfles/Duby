@@ -3,6 +3,7 @@
 import { weather } from './weather.js';
 import { DurableObject } from 'cloudflare:workers';
 import * as rules from './rules.js';
+import { house } from './house.js';
 
 const FULL = 30, ISLANDS = 20, WEEK = 7 * 864e5, MONTH = 30 * 864e5, SPOTS = ['bridge', 'hill', 'sea', 'light', 'mill', 'stack'], TICK = 100, STATE = 16;
 const NAMES = ['Fionnuala', 'Cian', 'Aoife', 'Oisín', 'Saoirse', 'Dara', 'Niamh', 'Tadhg', 'Róisín', 'Fionn', 'Ciara', 'Senan', 'Gráinne', 'Cormac', 'Orla', 'Conor', 'Sinéad', 'Declan', 'Maeve', 'Eoin', 'Bríd', 'Ronan', 'Deirdre', 'Lorcan', 'Caoimhe', 'Donal', 'Eimear', 'Páidí', 'Nuala', 'Colm'];
@@ -22,7 +23,7 @@ const digest = async key => [...new Uint8Array(await crypto.subtle.digest('SHA-2
 
 export default {
   async fetch(req, env) {
-    const { pathname } = new URL(req.url); if (pathname === '/here.svg') return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>', { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' } }); // the old address asks whether this one is up
+    const { pathname } = new URL(req.url); if (pathname === '/here.svg' || pathname === '/house.svg') return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>', { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' } }); // the old address asks whether this one is up
     if (pathname === '/keep' && req.method === 'POST') { const k = (await req.text()).slice(0, 80), ok = /^[\w-]{16,64}$/.test(k); return new Response('', { status: ok ? 200 : 400, headers: ok ? { 'set-cookie': `gull=${k}; Path=/; Max-Age=34560000; Secure; SameSite=Lax` } : {} }); }
     // a shirt somebody drew: handed in by whoever drew it, and shown to others once the keeper has said yes
     if (pathname === '/design' && req.method === 'POST') { const H = { 'access-control-allow-origin': '*' }; if (+(req.headers.get('content-length') ?? 1e9) > 7e5) return new Response('', { status: 413, headers: H }); try { const { key, front, back } = JSON.parse(await req.text()); return new Response('', { status: await env.TOWN.get(env.TOWN.idFromName('dublin')).design(await digest(String(key)), front, back) ? 200 : 403, headers: H }); } catch { return new Response('', { status: 400, headers: H }); } }
@@ -31,7 +32,7 @@ export default {
     if (pathname === '/scene') return new Response(JSON.stringify(await env.TOWN.get(env.TOWN.idFromName('dublin')).scene()), { headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
     // the type apps, shown on the computers of the island as part of the same site, so the gull can see what you point at
     if (pathname.startsWith('/Typp/') && req.method === 'GET') { const r = await fetch('https://haphfles.github.io' + pathname + new URL(req.url).search, { cf: { cacheTtl: 300 } }); return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': 'public, max-age=300' } }); }
-    if (pathname !== '/fly') return new Response('The gulls are out. Join them from the island.\n');
+    if (pathname !== '/fly') return (await house(req, env)) ?? new Response('The gulls are out. Join them from the island.\n');
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket only\n', { status: 426 });
     const from = req.headers.get('Origin') ?? 'null', ok = (env.SITES ?? '').split(',').map(s => s.trim()).filter(Boolean);
     if (from !== 'null' && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(from) && !ok.includes(from)) return new Response('Not from here\n', { status: 403 });
